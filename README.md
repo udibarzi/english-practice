@@ -1,0 +1,16 @@
+# מפלצות המילים — Word Monsters
+
+An English practice game in Hebrew. The monsters stole the English words; you win them back in battles.
+Play: https://udibarzi.github.io/english-practice/
+
+- **Map** — worlds A1 → C1 plus the school lists for grades 5 and 8. Every stage is a monster guarding one topic.
+- **Battle** — a right answer hits the monster, a fast one is a critical hit, a streak hits harder. A miss or a run-out clock costs a heart. Three tiers per stage: recognise → complete and build → build alone from Hebrew.
+- **Boss** — opens when every stage in the world has a star.
+- **Escaped words** — every missed word goes there; hunt them back.
+- **Blitz** — 60 seconds, personal best per world.
+- **Album, shop** — caught monsters, and hints / freeze / hearts for coins.
+
+Static site, no build step. `js/engine.js` holds the rules, `js/game.js` the screens, `js/monsters.js` draws the monsters, `js/sfx.js` the sounds.
+Content and recordings come from the tirgul repo: `node tools/build_content.js ../tirgul`.
+
+Tests: `node --test 'tests/*.test.js'`, and `NODE_PATH=<dir with playwright> node tests/e2e.js`.

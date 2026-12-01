@@ -1,0 +1,196 @@
+// Browser playthrough. Run: NODE_PATH=<dir with playwright> node tests/e2e.js [screenshot dir]
+const http = require('http'), fs = require('fs'), path = require('path');
+const { chromium } = require('playwright');
+const root = path.resolve(__dirname, '..');
+const shots = process.argv[2] || '';
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.mp3': 'audio/mpeg' };
+const server = http.createServer((req, res) => {
+  const f = path.join(root, decodeURIComponent(req.url.split('?')[0].replace(/\/$/, '/index.html')));
+  if (!f.startsWith(root) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' });
+  fs.createReadStream(f).pipe(res);
+});
+let failed = 0, n = 0;
+const ok = (c, msg) => { n++; if (!c) { failed++; console.log('✖ ' + msg); } else console.log('✔ ' + msg); };
+
+(async () => {
+  await new Promise(r => server.listen(0, r));
+  const url = 'http://localhost:' + server.address().port + '/';
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 390, height: 800 }, deviceScaleFactor: 2 });
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  page.on('console', m => { if (m.type() === 'error' && !/mp3|ERR_|play\(\)/.test(m.text())) errors.push(m.text()); });
+  const shot = async name => { if (shots) await page.screenshot({ path: path.join(shots, name + '.png') }); };
+
+  // answer the current question; right=true picks the answer, false a wrong one
+  const answer = async right => {
+    const kind = await page.evaluate(() => { const b = WMGame.battle(); return b && !b.lock ? b.q.kind : null; });
+    if (!kind) { await page.waitForTimeout(120); return null; }
+    if (kind === 'pairs') {
+      for (let i = 0; i < 4; i++) {
+        const still = await page.evaluate(() => { const b = WMGame.battle(); return !!b && b.q.kind === 'pairs' && !b.b.done; });
+        if (!still) break;
+        const en = page.locator('.pair.en:not(.done)').first();
+        const idx = await en.getAttribute('data-i');
+        await en.click();
+        await page.locator('.pair[data-s="he"][data-i="' + (right ? idx : (Number(idx) + 1) % 4) + '"]').click();
+        if (!right) break;
+      }
+    } else if (await page.locator('.opt').count()) {
+      const c = await page.evaluate(() => WMGame.battle().q.correct);
+      await page.locator('.opt').nth(right ? c : (c + 1) % 3).click();
+    } else {
+      const ids = await page.evaluate(r => {
+        const q = WMGame.battle().q, used = {}, out = [];
+        const ans = r ? q.answer : q.answer.slice().reverse();
+        for (const a of ans) { const t = q.tiles.filter(x => x.t === a && !used[x.id])[0]; used[t.id] = true; out.push(t.id); }
+        return out;
+      }, right);
+      for (const id of ids) await page.locator('#pool .tile[data-id="' + id + '"]').click();
+      await page.locator('#check').click();
+    }
+    if (!right && await page.locator('#cont').count()) await page.locator('#cont').click();
+    return kind;
+  };
+  const playOut = async right => {
+    const kinds = {};
+    for (let i = 0; i < 200 && !(await page.locator('.result').count()); i++) { const k = await answer(right); if (k) kinds[k] = 1; }
+    return Object.keys(kinds);
+  };
+
+  await page.goto(url);
+  await page.waitForSelector('#addPlayer');
+  await shot('01-players');
+  await page.click('#addPlayer');
+  await page.fill('#npName', 'נועה');
+  await page.click('[data-g="female"]');
+  await page.waitForSelector('.path .node');
+  ok(await page.locator('.node[data-sid]').count() === 3, 'new player lands on a map with the world stages');
+  ok(await page.locator('#bossNode.locked').count() === 1, 'boss is locked at the start');
+  await shot('02-map');
+
+  await page.locator('.node[data-sid]').first().click();
+  await page.waitForSelector('.tier-btn');
+  await shot('03-stage');
+  await page.click('.tier-btn[data-t="1"]');
+  await page.waitForSelector('#qcard .q-label');
+  await shot('04-battle');
+  await page.evaluate(() => { WMGame.state.player.relaxed = true; });
+  const k1 = await playOut(true);
+  ok(await page.locator('.result.win').count() === 1, 'answering right wins the battle (kinds: ' + k1.join(', ') + ')');
+  await shot('05-win');
+  ok((await page.evaluate(() => WMGame.state.player.stages['ladder-a1-01'].stars)) === 1, 'easy win gives one star');
+  await page.click('#next');
+  await page.waitForSelector('#qcard .q-label');
+  const k2 = await playOut(true);
+  ok(await page.locator('.result.win').count() === 1, 'medium tier can be won (kinds: ' + k2.join(', ') + ')');
+  await page.click('#next');
+  await page.waitForSelector('#qcard .q-label');
+  for (let i = 0; i < 40; i++) {
+    const k = await page.evaluate(() => { const b = WMGame.battle(); return !b ? 'over' : b.lock ? null : b.q.kind; });
+    if (k === 'over') break;
+    if (k === 'build' || k === 'spell') {
+      await page.locator('#pool .tile[data-id]').first().click();
+      await shot('06-tiles');
+      await page.locator('#slots .tile').first().click();
+      break;
+    }
+    await answer(true);
+  }
+  const k3 = await playOut(true);
+  ok(await page.locator('.result.win').count() === 1, 'hard tier can be won (kinds: ' + k3.join(', ') + ')');
+  ok((await page.evaluate(() => WMGame.state.player.stages['ladder-a1-01'].stars)) === 3, 'hard win gives three stars');
+  await page.click('#home');
+
+  // losing
+  await page.locator('.node[data-sid]').nth(1).click();
+  await page.click('.tier-btn[data-t="1"]');
+  await page.waitForSelector('#qcard .q-label');
+  await page.evaluate(() => { const b = WMGame.battle(); if (b.q.kind === 'pairs') b.b.pairsLeft = 0; });
+  let lost = 0;
+  for (let i = 0; i < 12 && !(await page.locator('.result').count()); i++) {
+    const kind = await page.evaluate(() => { const b = WMGame.battle(); return b && !b.lock ? b.q.kind : null; });
+    if (!kind) { await page.waitForTimeout(150); continue; }
+    if (kind === 'pairs') { await answer(true); continue; }
+    if (await page.locator('.opt').count()) {
+      const c = await page.evaluate(() => WMGame.battle().q.correct);
+      await page.locator('.opt').nth((c + 1) % 3).click();
+      await page.waitForSelector('#cont');
+      if (!lost) await shot('07-wrong');
+      lost++;
+      await page.click('#cont');
+    } else await answer(false);
+  }
+  ok(await page.locator('.result.lose').count() === 1, 'three misses lose the battle');
+  ok(await page.locator('.missed .study-row').count() >= 1, 'the missed words are listed after the battle');
+  await shot('08-lose');
+  await page.click('#home');
+  ok(await page.locator('.tab[data-tab="escaped"] .badge').count() === 1, 'missed words show as a badge on the escaped tab');
+
+  // the timer attacks
+  await page.evaluate(() => { WMGame.state.player.relaxed = false; });
+  await page.locator('.node[data-sid]').nth(2).click();
+  await page.click('.tier-btn[data-t="1"]');
+  await page.waitForSelector('#qcard .q-label');
+  await page.evaluate(() => { WMGame.battle().q.limit = 0.3; });
+  await page.waitForFunction(() => WMGame.battle() && WMGame.battle().b.hearts === 2, null, { timeout: 5000 });
+  ok(true, 'running out of time costs a heart');
+  if (await page.locator('#cont').count()) await page.click('#cont'); else await page.waitForTimeout(1000);
+  const before = await page.evaluate(() => WMGame.state.player.items.heart);
+  await page.click('.power[data-p="heart"]');
+  ok((await page.evaluate(() => WMGame.battle().b.hearts)) === 3 && (await page.evaluate(() => WMGame.state.player.items.heart)) === before - 1, 'the heart power-up heals and is used up');
+  await page.evaluate(() => { WMGame.state.player.relaxed = true; });
+  for (let i = 0; i < 30; i++) { if (await page.locator('.opt').count() && await page.evaluate(() => !WMGame.battle().lock)) break; await answer(true); }
+  await page.click('.power[data-p="fifty"]');
+  ok(await page.locator('.opt.gone').count() >= 2, 'the hint removes wrong options');
+  await playOut(true);
+  await page.click('#home');
+
+  // boss, album, shop, blitz
+  await page.evaluate(() => { const p = WMGame.state.player; p.stages['ladder-a1-02'] = { stars: 1 }; p.coins = 100; WMGame.showMap(); });
+  ok(await page.locator('#bossNode:not(.locked)').count() === 1, 'boss opens once every stage has a star');
+  await page.click('#bossNode');
+  await page.waitForSelector('#qcard .q-label');
+  await shot('09-boss');
+  await playOut(true);
+  ok(await page.locator('.result.win').count() === 1 && await page.evaluate(() => WMGame.state.player.bosses.A1 === true), 'the boss can be beaten');
+  await page.click('#home');
+  await page.click('.tab[data-tab="album"]');
+  ok(Number(await page.locator('#albumGot').textContent()) === 4, 'album counts the caught monsters');
+  await shot('10-album');
+  await page.click('.tab[data-tab="shop"]');
+  await page.locator('.buy').first().click();
+  ok((await page.evaluate(() => WMGame.state.player.coins)) < 200 && await page.locator('.shop-row').count() === 3, 'shop sells items');
+  await shot('11-shop');
+  await page.click('.tab[data-tab="blitz"]');
+  await page.click('#go');
+  await page.waitForSelector('.blitz .opt');
+  for (let i = 0; i < 5; i++) { const c = await page.evaluate(() => WMGame.blitz().q.correct); await page.locator('.opt').nth(c).click(); await page.waitForTimeout(220); }
+  await shot('12-blitz');
+  await page.evaluate(() => { WMGame.blitz().left = 0.2; });
+  await page.waitForSelector('.result');
+  ok((await page.evaluate(() => WMGame.state.player.blitz.A1)) > 0, 'blitz saves the best score');
+  await page.click('#home');
+
+  // escaped words hunt needs 4; reload keeps everything
+  await page.reload();
+  await page.waitForSelector('.path .node');
+  ok((await page.evaluate(() => WMGame.state.player.stages['ladder-a1-01'].stars)) === 3, 'progress survives a reload');
+  await page.click('#hudSet');
+  await page.click('#sWho');
+  await page.waitForSelector('#addPlayer');
+  await page.click('#addPlayer');
+  await page.fill('#npName', 'אבא');
+  await page.click('[data-g="male"]');
+  await page.waitForSelector('.path .node');
+  ok((await page.evaluate(() => Object.keys(WMGame.state.player.stages).length)) === 0, 'a second player starts fresh');
+  const heM = await page.evaluate(() => WMGame.state.content.worlds.some(w => w.stages.some(s => s.sentences.some(x => x.heM && x.he === x.heM))));
+  ok(heM, 'a boy gets the masculine Hebrew');
+  ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
+
+  await browser.close();
+  server.close();
+  console.log(failed ? failed + ' of ' + n + ' failed' : 'all ' + n + ' passed');
+  process.exit(failed ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

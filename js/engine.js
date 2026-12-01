@@ -1,0 +1,415 @@
+/**
+ * engine.js — the rules of Word Monsters (pure logic, no DOM).
+ *
+ * Builds the questions of a battle from a stage's words and sentences, runs
+ * the battle state (monster HP, hearts, combo), and keeps per-item stats so
+ * missed words come back. Browser: window.WM. Node: module.exports.
+ *
+ * Old iPads: no `??`, no `?.`, no object spread in this file.
+ */
+(function () {
+  'use strict';
+
+  // ---------- random ----------
+  function hash(str) {
+    let h = 2166136261;
+    const s = String(str);
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function rng(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function shuffle(arr, rnd) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(rnd() * (i + 1));
+      const x = a[i]; a[i] = a[j]; a[j] = x;
+    }
+    return a;
+  }
+  function slug(en) {
+    return String(en).toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
+  }
+  const low = s => String(s).toLowerCase();
+  const bare = s => low(s).replace(/[^a-z0-9']/g, '');
+
+  // ---------- content ----------
+  /** Male learners see `heM` where a sentence has one. */
+  function localize(content, gender) {
+    if (gender !== 'male') return content;
+    const swap = list => list.map(it => it.heM ? Object.assign({}, it, { he: it.heM }) : it);
+    return {
+      worlds: content.worlds.map(w => Object.assign({}, w, {
+        stages: w.stages.map(s => Object.assign({}, s, { words: swap(s.words), sentences: swap(s.sentences) })),
+      })),
+    };
+  }
+  /** Every item of a stage as {item, sent, sid}. */
+  function stagePool(stage) {
+    const sid = stage.id;
+    return stage.words.map(item => ({ item, sent: false, sid: item._sid || sid }))
+      .concat(stage.sentences.map(item => ({ item, sent: true, sid: item._sid || sid })));
+  }
+  /** One big stage made of several: a boss, blitz, or the "escaped words" hunt. */
+  function mergeStages(id, name, stages, keep) {
+    const out = { id, name, icon: '👑', words: [], sentences: [], merged: true };
+    for (const s of stages) {
+      for (const k of ['words', 'sentences']) {
+        for (const it of s[k]) {
+          if (keep && !keep(s.id, it)) continue;
+          out[k].push(Object.assign({}, it, { _sid: s.id }));
+        }
+      }
+    }
+    return out;
+  }
+
+  // ---------- stats ----------
+  function needsWork(s) { return !!s && (s.last === 0 || s.w > s.r); }
+  function statOf(stats, sid, en) { return (stats && stats[sid] && stats[sid][en]) || null; }
+  function recordStat(stats, sid, en, ok, now) {
+    if (!stats[sid]) stats[sid] = {};
+    const s = stats[sid][en] || { r: 0, w: 0, last: 0, t: 0 };
+    if (ok) s.r++; else s.w++;
+    s.last = ok ? 1 : 0;
+    s.t = now;
+    stats[sid][en] = s;
+    return s;
+  }
+  function stageProgress(stage, stats) {
+    const pool = stagePool(stage);
+    let known = 0, weak = 0;
+    for (const e of pool) {
+      const s = statOf(stats, e.sid, e.item.en);
+      if (!s) continue;
+      if (needsWork(s)) weak++; else known++;
+    }
+    return { total: pool.length, known, weak };
+  }
+  /** Weighted pick without repeats: missed ×4, new ×2, known ×1. */
+  function pickEntries(pool, stats, n, rnd) {
+    const left = pool.map(e => {
+      const s = statOf(stats, e.sid, e.item.en);
+      return { e, w: !s ? 2 : (needsWork(s) ? 4 : 1) };
+    });
+    const out = [];
+    while (out.length < n && left.length) {
+      let total = 0;
+      for (const x of left) total += x.w;
+      let r = rnd() * total, i = 0;
+      for (; i < left.length - 1; i++) { r -= left[i].w; if (r < 0) break; }
+      out.push(left.splice(i, 1)[0].e);
+    }
+    return out;
+  }
+
+  // ---------- questions ----------
+  const KINDS = {
+    word: [null, ['pick-he', 'pick-he', 'listen', 'pick-en'], ['pick-en', 'pick-en', 'listen', 'spell'], ['spell', 'spell', 'pick-en']],
+    sent: [null, ['sent-he', 'cloze', 'cloze'], ['cloze', 'build', 'build'], ['build', 'build', 'cloze']],
+  };
+  const TIME = {
+    'pick-he': [0, 22, 16, 12], 'listen': [0, 24, 18, 14], 'pick-en': [0, 22, 16, 12], 'sent-he': [0, 30, 22, 16],
+    'cloze': [0, 30, 22, 16], 'build': [0, 40, 30, 24], 'spell': [0, 35, 26, 20], 'pairs': [0, 45, 35, 28],
+  };
+  const tokens = en => String(en).trim().split(/\s+/);
+  function hasBlank(item) { return !!item.blank && low(item.en).indexOf(low(item.blank)) >= 0; }
+  function spellMode(item) {
+    const t = tokens(item.en);
+    if (t.length >= 2) return t.length <= 7 ? 'words' : null;
+    return (item.en.length >= 2 && item.en.length <= 12) ? 'letters' : null;
+  }
+  function canDo(entry, kind) {
+    const it = entry.item;
+    if (kind === 'cloze') return entry.sent && hasBlank(it);
+    if (kind === 'build') { const n = tokens(it.en).length; return entry.sent && n >= 3 && n <= 12; }
+    if (kind === 'spell') return !entry.sent && !!spellMode(it);
+    if (kind === 'sent-he') return entry.sent;
+    return !entry.sent;
+  }
+  function kindsFor(entry, tier) {
+    const list = KINDS[entry.sent ? 'sent' : 'word'][tier].filter(k => canDo(entry, k));
+    return list.length ? list : [entry.sent ? 'sent-he' : 'pick-en'];
+  }
+  /** n different values of `field` from `list`, not equal to the item's own; same group first. */
+  function distractors(item, list, field, n, rnd) {
+    const own = low(item[field]);
+    const seen = {}; seen[own] = true;
+    const same = [], other = [];
+    for (const x of shuffle(list, rnd)) {
+      const v = low(x[field]);
+      if (seen[v] || x.en === item.en) continue;
+      seen[v] = true;
+      (item.group && x.group === item.group ? same : other).push(x[field]);
+    }
+    return same.concat(other).slice(0, n);
+  }
+  function withOptions(q, right, wrong, rnd) {
+    const opts = shuffle([right].concat(wrong), rnd);
+    q.options = opts;
+    q.correct = opts.indexOf(right);
+    return q;
+  }
+  function clozeText(item) {
+    const i = low(item.en).indexOf(low(item.blank));
+    return { before: item.en.slice(0, i), after: item.en.slice(i + item.blank.length), blank: item.en.slice(i, i + item.blank.length) };
+  }
+  function tileSet(answer, extra, rnd) {
+    const all = answer.map(t => ({ t, ok: true })).concat(extra.map(t => ({ t, ok: false })));
+    let sh = shuffle(all, rnd);
+    // never hand over the answer already in order
+    if (answer.length > 1 && sh.slice(0, answer.length).every((x, i) => x.t === answer[i])) sh = sh.slice(1).concat(sh.slice(0, 1));
+    return sh.map((x, id) => ({ id, t: x.t }));
+  }
+  function extraWords(answer, sources, n, rnd) {
+    const used = {};
+    answer.forEach(t => { used[bare(t)] = true; });
+    const out = [];
+    for (const src of shuffle(sources, rnd)) {
+      for (const t of shuffle(tokens(src), rnd)) {
+        const b = bare(t);
+        if (!b || used[b]) continue;
+        used[b] = true;
+        out.push(low(t).replace(/[.,!?]/g, ''));
+        break;
+      }
+      if (out.length >= n) break;
+    }
+    return out;
+  }
+
+  /** stage = the stage (or merged stage) the entry came from. */
+  function buildQuestion(entry, kind, stage, tier, rnd) {
+    const it = entry.item;
+    const q = { kind, entry, tier, limit: TIME[kind][tier] };
+    const words = stage.allWords || stage.words, sents = stage.allSentences || stage.sentences;
+    if (kind === 'pick-he' || kind === 'listen') {
+      q.prompt = it.en; q.promptLang = 'en'; q.optLang = 'he'; q.hidePrompt = kind === 'listen';
+      return withOptions(q, it.he, distractors(it, words, 'he', 3, rnd), rnd);
+    }
+    if (kind === 'pick-en') {
+      q.prompt = it.he; q.promptLang = 'he'; q.optLang = 'en';
+      return withOptions(q, it.en, distractors(it, words, 'en', 3, rnd), rnd);
+    }
+    if (kind === 'sent-he') {
+      q.prompt = it.en; q.promptLang = 'en'; q.optLang = 'he';
+      return withOptions(q, it.he, distractors(it, sents, 'he', 3, rnd), rnd);
+    }
+    if (kind === 'cloze') {
+      const c = clozeText(it);
+      q.cloze = c; q.hint = it.he; q.optLang = 'en';
+      const own = low(c.blank);
+      const seen = {}; seen[own] = true;
+      const wrong = [];
+      const add = v => {
+        const l = low(v);
+        if (wrong.length >= 3 || seen[l] || low(it.en).indexOf(l) >= 0) return;
+        seen[l] = true; wrong.push(v);
+      };
+      (it.choices || []).forEach(add);
+      const n = tokens(c.blank).length;
+      const blanks = shuffle(sents.filter(s => s.blank && s.en !== it.en).map(s => s.blank), rnd);
+      blanks.filter(b => tokens(b).length === n).forEach(add);
+      blanks.forEach(add);
+      shuffle(words.map(w => w.en), rnd).forEach(add);
+      return withOptions(q, c.blank, wrong, rnd);
+    }
+    if (kind === 'build') {
+      const ans = tokens(it.en);
+      const extra = tier >= 3 ? extraWords(ans, sents.filter(s => s.en !== it.en).map(s => s.en), 2, rnd) : [];
+      q.prompt = it.he; q.promptLang = 'he'; q.answer = ans; q.sep = ' ';
+      q.tiles = tileSet(ans, extra, rnd);
+      q.limit += ans.length * 2;
+      return q;
+    }
+    if (kind === 'spell') {
+      const mode = spellMode(it);
+      q.prompt = it.he; q.promptLang = 'he'; q.mode = mode;
+      if (mode === 'words') {
+        const ans = tokens(it.en);
+        const same = words.filter(w => w.en !== it.en && it.group && w.group === it.group).map(w => w.en);
+        const rest = words.filter(w => w.en !== it.en).map(w => w.en);
+        let extra = extraWords(ans, same, tier >= 3 ? 3 : 2, rnd);
+        if (extra.length < 2) extra = extra.concat(extraWords(ans.concat(extra), rest, 2 - extra.length, rnd));
+        q.answer = ans; q.sep = ' ';
+        q.tiles = tileSet(ans, extra, rnd);
+      } else {
+        const ans = it.en.split('');
+        const abc = 'abcdefghijklmnopqrstuvwxyz'.split('').filter(ch => low(it.en).indexOf(ch) < 0);
+        const extra = tier >= 3 ? shuffle(abc, rnd).slice(0, 2) : [];
+        q.answer = ans; q.sep = '';
+        q.tiles = tileSet(ans, extra, rnd);
+      }
+      q.limit += q.answer.length;
+      return q;
+    }
+    throw new Error('unknown kind ' + kind);
+  }
+  function buildPairs(entries, tier) {
+    return { kind: 'pairs', entries, tier, limit: TIME.pairs[tier], entry: entries[0] };
+  }
+  /** Tiles the player tapped, in order → is it the answer? Equal tiles are interchangeable. */
+  function checkTiles(q, chosen) {
+    return chosen.length === q.answer.length && chosen.every((t, i) => t === q.answer[i]);
+  }
+
+  // ---------- battle ----------
+  const BASE_HIT = 10;
+  function damage(combo, fast) {
+    return Math.round(BASE_HIT * (1 + Math.min(combo, 10) * 0.05) * (fast ? 1.5 : 1));
+  }
+  /**
+   * opts: {stage, tier, stats, rnd, boss, hearts}. The monster has 100 HP
+   * (a boss 220), so a battle is about 8–10 right answers.
+   */
+  function createBattle(opts) {
+    const b = {
+      stage: opts.stage, tier: opts.tier, stats: opts.stats || {}, rnd: opts.rnd, boss: !!opts.boss,
+      maxHp: opts.boss ? 220 : 100, hp: 0, hearts: opts.hearts || 3, maxHearts: opts.hearts || 3,
+      combo: 0, bestCombo: 0, right: 0, wrong: 0, asked: 0, queue: [], lastKinds: [], pairsLeft: 0, done: false, won: false,
+    };
+    b.hp = b.maxHp;
+    b.pool = stagePool(opts.stage);
+    b.pairsLeft = (opts.tier < 3 && opts.stage.words.length >= 8) ? (opts.boss ? 2 : 1) : 0;
+    return b;
+  }
+  function refill(b) {
+    b.queue = pickEntries(b.pool, b.stats, 12, b.rnd);
+  }
+  function nextQuestion(b) {
+    if (!b.queue.length) refill(b);
+    b.asked++;
+    if (b.pairsLeft > 0 && b.asked % 4 === 3) {
+      const ws = pickEntries(b.pool.filter(e => !e.sent), b.stats, 12, b.rnd);
+      const seenHe = {}, four = [];
+      for (const e of ws) {
+        if (seenHe[e.item.he]) continue;
+        seenHe[e.item.he] = true; four.push(e);
+        if (four.length === 4) break;
+      }
+      if (four.length === 4) { b.pairsLeft--; return buildPairs(four, b.tier); }
+    }
+    const entry = b.queue.shift();
+    let kinds = kindsFor(entry, b.tier);
+    const n = b.lastKinds.length;
+    if (n >= 2 && b.lastKinds[n - 1] === b.lastKinds[n - 2]) {
+      const other = kinds.filter(k => k !== b.lastKinds[n - 1]);
+      if (other.length) kinds = other;
+    }
+    const kind = kinds[Math.floor(b.rnd() * kinds.length)];
+    b.lastKinds.push(kind);
+    return buildQuestion(entry, kind, b.stage, b.tier, b.rnd);
+  }
+  /**
+   * opts: {fast, scale (pairs = 0.5), noHeart, entry}. A wrong answer costs a
+   * heart, and the item comes back three questions later.
+   */
+  function applyAnswer(b, q, ok, opts) {
+    const o = opts || {};
+    const res = { dmg: 0, crit: false, heartLost: false, done: false, won: false };
+    if (b.done) return res;
+    if (ok) {
+      b.right++; b.combo++;
+      if (b.combo > b.bestCombo) b.bestCombo = b.combo;
+      res.crit = !!o.fast;
+      res.dmg = Math.max(1, Math.round(damage(b.combo - 1, o.fast) * (o.scale || 1)));
+      b.hp = Math.max(0, b.hp - res.dmg);
+      if (b.hp === 0) { b.done = true; b.won = true; }
+    } else {
+      b.wrong++; b.combo = 0;
+      if (!o.noHeart) { b.hearts--; res.heartLost = true; }
+      const entry = o.entry || q.entry;
+      if (q.kind !== 'pairs' && entry) b.queue.splice(Math.min(2, b.queue.length), 0, entry);
+      if (b.hearts <= 0) { b.done = true; b.won = false; }
+    }
+    res.done = b.done; res.won = b.won;
+    return res;
+  }
+  function rewards(b) {
+    const xp = b.right * 2 + (b.won ? 15 * b.tier + (b.boss ? 30 : 0) : 0);
+    const coins = b.won ? 8 * b.tier + 2 * b.hearts + (b.boss ? 20 : 0) : 2;
+    return { xp, coins, stars: b.won ? b.tier : 0, flawless: b.won && b.hearts === b.maxHearts };
+  }
+
+  // ---------- player progress ----------
+  function levelInfo(xp) {
+    let level = 1, need = 40, left = Math.max(0, Number(xp) || 0);
+    while (left >= need) { left -= need; level++; need = 40 + 20 * (level - 1); }
+    return { level, into: left, need };
+  }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function dayKey(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  /** streak = {last: 'YYYY-MM-DD', n}. Playing on the next day adds one; a gap starts over. */
+  function bumpStreak(streak, now) {
+    const today = dayKey(now);
+    const s = streak && streak.last ? streak : { last: '', n: 0 };
+    if (s.last === today) return { last: today, n: s.n || 1 };
+    const y = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+    return { last: today, n: s.last === dayKey(y) ? (s.n || 0) + 1 : 1 };
+  }
+  function newPlayer(name, gender) {
+    return {
+      name, gender: gender === 'male' ? 'male' : 'female', coins: 30, xp: 0,
+      items: { fifty: 1, freeze: 1, heart: 1 }, stages: {}, bosses: {}, stats: {}, blitz: {},
+      streak: { last: '', n: 0 }, world: '', sound: true, relaxed: false,
+    };
+  }
+  /** Anything read from storage → a whole player; junk becomes defaults. */
+  function cleanPlayer(raw, name, gender) {
+    const p = newPlayer(name, gender);
+    if (!raw || typeof raw !== 'object') return p;
+    if (raw.gender === 'male' || raw.gender === 'female') p.gender = raw.gender;
+    if (Number(raw.coins) >= 0) p.coins = Math.floor(Number(raw.coins));
+    if (Number(raw.xp) >= 0) p.xp = Math.floor(Number(raw.xp));
+    const obj = v => (v && typeof v === 'object' && !Array.isArray(v)) ? v : null;
+    if (obj(raw.items)) for (const k of Object.keys(p.items)) if (Number(raw.items[k]) >= 0) p.items[k] = Math.floor(Number(raw.items[k]));
+    for (const k of ['stages', 'bosses', 'stats', 'blitz']) if (obj(raw[k])) p[k] = raw[k];
+    if (obj(raw.streak) && typeof raw.streak.last === 'string') p.streak = { last: raw.streak.last, n: Number(raw.streak.n) || 0 };
+    if (typeof raw.world === 'string') p.world = raw.world;
+    if (raw.sound === false) p.sound = false;
+    if (raw.relaxed === true) p.relaxed = true;
+    return p;
+  }
+  function stageStars(player, sid) {
+    const s = player.stages[sid];
+    return s && Number(s.stars) > 0 ? Math.min(3, Number(s.stars)) : 0;
+  }
+  function worldStars(player, world) {
+    let got = 0;
+    for (const s of world.stages) got += stageStars(player, s.id);
+    return { got, total: world.stages.length * 3, bossOpen: world.stages.every(s => stageStars(player, s.id) > 0) };
+  }
+  /** Every item the player currently gets wrong, as one merged stage. */
+  function escapedStage(content, stats) {
+    const all = [];
+    content.worlds.forEach(w => w.stages.forEach(s => all.push(s)));
+    const weak = mergeStages('escaped', 'המילים שברחו', all, (sid, it) => needsWork(statOf(stats, sid, it.en)));
+    // wrong options need company: they come from the whole of each stage that has a weak item
+    const touched = {};
+    weak.words.concat(weak.sentences).forEach(it => { touched[it._sid] = true; });
+    const full = mergeStages('escaped-all', '', all.filter(s => touched[s.id]));
+    weak.allWords = full.words.length >= 4 ? full.words : mergeStages('x', '', all).words;
+    weak.allSentences = full.sentences.length >= 4 ? full.sentences : mergeStages('x', '', all).sentences;
+    weak.icon = '👻';
+    return weak;
+  }
+
+  const SHOP = { fifty: 15, freeze: 15, heart: 25 };
+
+  const api = {
+    hash, rng, shuffle, slug, localize, stagePool, mergeStages, needsWork, statOf, recordStat, stageProgress,
+    pickEntries, kindsFor, canDo, buildQuestion, buildPairs, checkTiles, clozeText, damage, createBattle,
+    nextQuestion, applyAnswer, rewards, levelInfo, dayKey, bumpStreak, newPlayer, cleanPlayer, stageStars,
+    worldStars, escapedStage, SHOP, TIME,
+  };
+  if (typeof window !== 'undefined') window.WM = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})();
