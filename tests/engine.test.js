@@ -20,7 +20,7 @@ test('every question of every stage, tier and kind is answerable', () => {
       const rnd = WM.rng(WM.hash(s.id));
       for (const e of WM.stagePool(s)) {
         for (const tier of [1, 2, 3]) {
-          for (const kind of new Set(WM.kindsFor(e, tier))) {
+          for (const kind of new Set(WM.kindsFor(e, tier, { say: true }))) {
             const q = WM.buildQuestion(e, kind, s, tier, rnd);
             n++;
             const where = s.id + ' / ' + kind + ' / ' + e.item.en;
@@ -29,6 +29,8 @@ test('every question of every stage, tier and kind is answerable', () => {
               assert.strictEqual(new Set(q.options.map(o => o.toLowerCase())).size, q.options.length, 'options differ: ' + where);
               const right = kind === 'cloze' ? q.cloze.blank : (q.optLang === 'he' ? e.item.he : e.item.en);
               assert.strictEqual(q.options[q.correct], right, 'right option: ' + where);
+            } else if (kind === 'say') {
+              assert.strictEqual(q.prompt, e.item.he);
             } else {
               const texts = q.tiles.map(t => t.t);
               for (const a of q.answer) assert.ok(texts.includes(a), 'tile for ' + a + ': ' + where);

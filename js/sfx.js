@@ -58,21 +58,57 @@
     try { if (current) { current.onended = null; current.onerror = null; current.pause(); } } catch (e) { /* ignore */ }
     current = null;
   };
-  /** Plays the recording; calls done() once when it ends (or after maxMs). The recordings play even when game sounds are off. */
-  Sfx.say = (en, done, maxMs) => {
+  /** Plays a recording; calls done() once when it ends (or after maxMs). If the file fails, the browser voice reads `text`. Recordings play even when game sounds are off. */
+  Sfx.playFile = (url, text, done, maxMs) => {
     let called = false;
     const fin = () => { if (!called) { called = true; if (done) done(); } };
     Sfx.stopSay();
     try {
-      const a = new Audio('audio/en/' + window.WM.slug(en) + '.mp3');
+      const a = new Audio(url);
       current = a;
       a.onended = fin;
-      a.onerror = () => { speak(en); setTimeout(fin, 900); };
+      a.onerror = () => { speak(text); setTimeout(fin, 900); };
       const p = a.play();
       if (p && p.catch) p.catch(() => { setTimeout(fin, 300); });
-    } catch (e) { speak(en); setTimeout(fin, 600); }
+    } catch (e) { speak(text); setTimeout(fin, 600); }
     if (maxMs) setTimeout(fin, maxMs);
   };
+  Sfx.say = (en, done, maxMs) => Sfx.playFile('audio/en/' + window.WM.slug(en) + '.mp3', en, done, maxMs);
+
+  /**
+   * Mic: the phone's speech recogniser. listen(onHeard, onFail) gives the
+   * guesses for one utterance. `broken` turns true when the device refuses,
+   * and the game then falls back to "say it, then check yourself".
+   */
+  const Mic = { broken: false, rec: null };
+  Mic.usable = () => !Mic.broken && !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+  Mic.stop = () => { try { if (Mic.rec) Mic.rec.abort(); } catch (e) { /* ignore */ } Mic.rec = null; };
+  Mic.listen = (onHeard, onFail) => {
+    let over = false;
+    const end = (fn, arg) => { if (over) return; over = true; clearTimeout(timer); Mic.rec = null; fn(arg); };
+    let timer = 0;
+    try {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const rec = new SR();
+      Mic.stop();
+      Mic.rec = rec;
+      rec.lang = 'en-US'; rec.interimResults = false; rec.maxAlternatives = 5;
+      rec.onresult = e => {
+        const out = [];
+        try { const r = e.results[0]; for (let i = 0; i < r.length; i++) out.push(String(r[i].transcript || '')); } catch (x) { /* empty */ }
+        end(onHeard, out);
+      };
+      rec.onerror = e => {
+        const why = (e && e.error) || 'error';
+        if (why !== 'no-speech' && why !== 'aborted') Mic.broken = true;
+        end(onFail, why);
+      };
+      rec.onend = () => end(onFail, 'no-speech');
+      rec.start();
+      timer = setTimeout(() => { try { rec.stop(); } catch (x) { /* ignore */ } }, 9000);
+    } catch (e) { Mic.broken = true; end(onFail, 'error'); }
+  };
+  window.Mic = Mic;
   Sfx.buzz = ms => { try { if (Sfx.on && navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* ignore */ } };
 
   window.Sfx = Sfx;

@@ -18,5 +18,14 @@ A fun game version of the English practice in the `tirgul` repo, for the same fa
 - `data/content.json`, `audio/en/` — built by `node tools/build_content.js ../tirgul`. Never edit by hand; add content in tirgul and rebuild.
 - Game data per player: `wm_player__<name>`; players list `wm_players`. Never write tirgul's keys.
 
+## Scenes, speaking, daily mission
+- Scenes are written by hand in `tools/scenes_src.js` → `node tools/scenes_src.js` → `data/scenes.json`; then record with
+  `~/.cache/explain-skill/venv/bin/python -I tools/build_scene_audio.py` (Kokoro; `audio/scenes/<voice>-<slug>.mp3`, the player's lines as `f-` and `m-`).
+  The player is always speaker B. Each B line needs two `wrong` replies: what a Hebrew speaker might say by mistake.
+- Speaking: `Mic` in `js/sfx.js` wraps the browser recogniser; `WM.speechMatch` judges. Any device failure falls back to say-then-self-check. The real microphone was never tested on a phone by Claude — only with a fake recogniser in `tests/e2e.js`.
+- Spaced repetition: `recordStat` keeps `box` and `due`; the review tab holds missed and due items (`escapedStage(content, stats, now)`).
+- Daily mission: `WM.dailyPlan` / `WM.markDaily`; state in `player.daily`.
+- Goal the owner gave (2026-12-01): get the family to come back daily, and to speak and understand everyday English better. Measure: days played per week in the parent report. Not built yet: a family league (needs a `Code.gs` change in tirgul that the parent must republish).
+
 ## After changing js or css
 Bump `?v=` in `index.html`. Run `node --test 'tests/*.test.js'` and the e2e (`tests/e2e.js`).

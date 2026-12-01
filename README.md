@@ -5,6 +5,9 @@ Play: https://udibarzi.github.io/english-practice/
 
 - **Map** — worlds A1 → C1 plus the school lists for grades 5 and 8. Every stage is a monster guarding one topic.
 - **Battle** — a right answer hits the monster, a fast one is a critical hit, a streak hits harder. A miss or a run-out clock costs a heart. Three tiers per stage: recognise → complete and build → build alone from Hebrew.
+- **Scenes** — 18 everyday dialogues with different voices (ordering, a doctor, a plumber, small talk). Listen and answer → choose your replies → say them aloud.
+- **Speaking** — the microphone checks what you said; with no microphone you say it, see the answer and judge yourself.
+- **Daily mission** — three small steps a day and a treasure chest. Words come back by spaced repetition: after 1, 3, 7, 16, 35 days.
 - **Boss** — opens when every stage in the world has a star.
 - **Escaped words** — every missed word goes there; hunt them back.
 - **Blitz** — 60 seconds, personal best per world.

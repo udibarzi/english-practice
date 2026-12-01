@@ -73,7 +73,12 @@
   }
 
   // ---------- stats ----------
+  // Spaced repetition: each right answer moves an item one box up; it comes back after that many days.
+  const BOX_DAYS = [0, 1, 3, 7, 16, 35];
+  const DAY_MS = 86400000;
   function needsWork(s) { return !!s && (s.last === 0 || s.w > s.r); }
+  /** Missed, or its review day has come. `now` missing = only missed items. */
+  function isDue(s, now) { return needsWork(s) || (!!s && now != null && typeof s.due === 'number' && s.due <= now); }
   function statOf(stats, sid, en) { return (stats && stats[sid] && stats[sid][en]) || null; }
   function recordStat(stats, sid, en, ok, now) {
     if (!stats[sid]) stats[sid] = {};
@@ -81,6 +86,8 @@
     if (ok) s.r++; else s.w++;
     s.last = ok ? 1 : 0;
     s.t = now;
+    s.box = ok ? Math.min(BOX_DAYS.length - 1, (Number(s.box) || 0) + 1) : 0;
+    s.due = now + BOX_DAYS[s.box] * DAY_MS;
     stats[sid][en] = s;
     return s;
   }
@@ -113,12 +120,12 @@
 
   // ---------- questions ----------
   const KINDS = {
-    word: [null, ['pick-he', 'pick-he', 'listen', 'pick-en'], ['pick-en', 'pick-en', 'listen', 'spell'], ['spell', 'spell', 'pick-en']],
-    sent: [null, ['sent-he', 'cloze', 'cloze'], ['cloze', 'build', 'build'], ['build', 'build', 'cloze']],
+    word: [null, ['pick-he', 'pick-he', 'listen', 'pick-en'], ['pick-en', 'pick-en', 'listen', 'spell'], ['spell', 'spell', 'pick-en', 'say']],
+    sent: [null, ['sent-he', 'cloze', 'cloze'], ['cloze', 'build', 'build'], ['build', 'build', 'cloze', 'say']],
   };
   const TIME = {
     'pick-he': [0, 22, 16, 12], 'listen': [0, 24, 18, 14], 'pick-en': [0, 22, 16, 12], 'sent-he': [0, 30, 22, 16],
-    'cloze': [0, 30, 22, 16], 'build': [0, 40, 30, 24], 'spell': [0, 35, 26, 20], 'pairs': [0, 45, 35, 28],
+    'cloze': [0, 30, 22, 16], 'build': [0, 40, 30, 24], 'spell': [0, 35, 26, 20], 'pairs': [0, 45, 35, 28], 'say': [0, 40, 40, 40],
   };
   const tokens = en => String(en).trim().split(/\s+/);
   function hasBlank(item) { return !!item.blank && low(item.en).indexOf(low(item.blank)) >= 0; }
@@ -133,10 +140,13 @@
     if (kind === 'build') { const n = tokens(it.en).length; return entry.sent && n >= 3 && n <= 12; }
     if (kind === 'spell') return !entry.sent && !!spellMode(it);
     if (kind === 'sent-he') return entry.sent;
+    if (kind === 'say') return it.en.length <= 70;
     return !entry.sent;
   }
-  function kindsFor(entry, tier) {
-    const list = KINDS[entry.sent ? 'sent' : 'word'][tier].filter(k => canDo(entry, k));
+  /** opts.say: speaking questions are allowed (the player's setting). */
+  function kindsFor(entry, tier, opts) {
+    const say = !!(opts && opts.say);
+    const list = KINDS[entry.sent ? 'sent' : 'word'][tier].filter(k => canDo(entry, k) && (k !== 'say' || say));
     return list.length ? list : [entry.sent ? 'sent-he' : 'pick-en'];
   }
   /** n different values of `field` from `list`, not equal to the item's own; same group first. */
@@ -251,6 +261,7 @@
       q.limit += q.answer.length;
       return q;
     }
+    if (kind === 'say') { q.prompt = it.he; q.promptLang = 'he'; return q; }
     throw new Error('unknown kind ' + kind);
   }
   function buildPairs(entries, tier) {
@@ -274,7 +285,7 @@
     const b = {
       stage: opts.stage, tier: opts.tier, stats: opts.stats || {}, rnd: opts.rnd, boss: !!opts.boss,
       maxHp: opts.boss ? 220 : 100, hp: 0, hearts: opts.hearts || 3, maxHearts: opts.hearts || 3,
-      combo: 0, bestCombo: 0, right: 0, wrong: 0, asked: 0, queue: [], lastKinds: [], pairsLeft: 0, done: false, won: false,
+      say: !!opts.say, combo: 0, bestCombo: 0, right: 0, wrong: 0, asked: 0, queue: [], lastKinds: [], pairsLeft: 0, done: false, won: false,
     };
     b.hp = b.maxHp;
     b.pool = stagePool(opts.stage);
@@ -298,7 +309,7 @@
       if (four.length === 4) { b.pairsLeft--; return buildPairs(four, b.tier); }
     }
     const entry = b.queue.shift();
-    let kinds = kindsFor(entry, b.tier);
+    let kinds = kindsFor(entry, b.tier, { say: b.say });
     const n = b.lastKinds.length;
     if (n >= 2 && b.lastKinds[n - 1] === b.lastKinds[n - 2]) {
       const other = kinds.filter(k => k !== b.lastKinds[n - 1]);
@@ -359,7 +370,8 @@
     return {
       name, gender: gender === 'male' ? 'male' : 'female', coins: 30, xp: 0,
       items: { fifty: 1, freeze: 1, heart: 1 }, stages: {}, bosses: {}, stats: {}, blitz: {},
-      streak: { last: '', n: 0 }, world: '', sound: true, relaxed: false,
+      streak: { last: '', n: 0 }, world: '', sound: true, relaxed: false, mic: true,
+      scenes: {}, daily: { day: '', done: {}, claimed: false },
     };
   }
   /** Anything read from storage → a whole player; junk becomes defaults. */
@@ -371,11 +383,13 @@
     if (Number(raw.xp) >= 0) p.xp = Math.floor(Number(raw.xp));
     const obj = v => (v && typeof v === 'object' && !Array.isArray(v)) ? v : null;
     if (obj(raw.items)) for (const k of Object.keys(p.items)) if (Number(raw.items[k]) >= 0) p.items[k] = Math.floor(Number(raw.items[k]));
-    for (const k of ['stages', 'bosses', 'stats', 'blitz']) if (obj(raw[k])) p[k] = raw[k];
+    for (const k of ['stages', 'bosses', 'stats', 'blitz', 'scenes']) if (obj(raw[k])) p[k] = raw[k];
     if (obj(raw.streak) && typeof raw.streak.last === 'string') p.streak = { last: raw.streak.last, n: Number(raw.streak.n) || 0 };
     if (typeof raw.world === 'string') p.world = raw.world;
     if (raw.sound === false) p.sound = false;
     if (raw.relaxed === true) p.relaxed = true;
+    if (raw.mic === false) p.mic = false;
+    if (obj(raw.daily) && typeof raw.daily.day === 'string' && obj(raw.daily.done)) p.daily = { day: raw.daily.day, done: raw.daily.done, claimed: !!raw.daily.claimed };
     return p;
   }
   function stageStars(player, sid) {
@@ -388,10 +402,10 @@
     return { got, total: world.stages.length * 3, bossOpen: world.stages.every(s => stageStars(player, s.id) > 0) };
   }
   /** Every item the player currently gets wrong, as one merged stage. */
-  function escapedStage(content, stats) {
+  function escapedStage(content, stats, now) {
     const all = [];
     content.worlds.forEach(w => w.stages.forEach(s => all.push(s)));
-    const weak = mergeStages('escaped', 'המילים שברחו', all, (sid, it) => needsWork(statOf(stats, sid, it.en)));
+    const weak = mergeStages('escaped', 'המילים שברחו', all, (sid, it) => isDue(statOf(stats, sid, it.en), now));
     // wrong options need company: they come from the whole of each stage that has a weak item
     const touched = {};
     weak.words.concat(weak.sentences).forEach(it => { touched[it._sid] = true; });
@@ -402,13 +416,113 @@
     return weak;
   }
 
+  // ---------- speaking ----------
+  const CONTRACT = { "i'm": 'i am', "can't": 'can not', cannot: 'can not', "won't": 'will not', "let's": 'let us', gonna: 'going to', wanna: 'want to', ok: 'okay' };
+  function speechWords(s) {
+    const out = [];
+    for (let w of low(s).replace(/[’`]/g, "'").replace(/[^a-z0-9' ]+/g, ' ').split(/\s+/)) {
+      if (!w) continue;
+      if (CONTRACT[w]) w = CONTRACT[w];
+      else w = w.replace(/n't$/, ' not').replace(/'ll$/, ' will').replace(/'ve$/, ' have').replace(/'re$/, ' are').replace(/'d$/, ' would').replace(/'s$/, ' is');
+      w.replace(/'/g, '').split(' ').forEach(x => { if (x) out.push(x); });
+    }
+    return out;
+  }
+  function lcs(a, b) {
+    const row = [];
+    for (let j = 0; j <= b.length; j++) row.push(0);
+    for (let i = 1; i <= a.length; i++) {
+      let prev = 0;
+      for (let j = 1; j <= b.length; j++) {
+        const keep = row[j];
+        row[j] = a[i - 1] === b[j - 1] ? prev + 1 : Math.max(row[j], row[j - 1]);
+        prev = keep;
+      }
+    }
+    return row[b.length];
+  }
+  /**
+   * Did the learner say the target? heard = what the phone's recogniser
+   * offered (several guesses). Short phrases must be exact; longer ones may
+   * lose a word, because recognisers drop small words.
+   */
+  function speechMatch(target, heard) {
+    const t = speechWords(target);
+    let best = 0;
+    for (const h of (heard || [])) {
+      const hw = speechWords(h);
+      if (!hw.length) continue;
+      best = Math.max(best, lcs(t, hw) / t.length);
+    }
+    const need = t.length <= 2 ? 1 : t.length === 3 ? 0.66 : 0.75;
+    return { ok: t.length > 0 && best >= need, score: best };
+  }
+
+  // ---------- scenes ----------
+  function sceneBand(worldId) {
+    if (worldId === 'A1' || worldId === 'A2' || worldId === 'g5') return 1;
+    if (worldId === 'B1' || worldId === 'g8') return 2;
+    return 3;
+  }
+  /**
+   * The steps of a scene. Tier 1: hear it all, then questions. Tier 2: on my
+   * lines (speaker B) choose the reply. Tier 3: on my lines say it.
+   */
+  function sceneScript(scene, tier, rnd) {
+    const steps = [];
+    const mine = scene.lines.filter(l => l.w === 'B').map(l => l.en);
+    scene.lines.forEach((l, i) => {
+      if (l.w !== 'B' || tier === 1) { steps.push({ type: 'hear', i }); return; }
+      if (tier === 3) { steps.push({ type: 'say', i }); return; }
+      const wrong = [];
+      (l.wrong || []).concat(shuffle(mine, rnd)).forEach(x => { if (wrong.length < 2 && x !== l.en && wrong.indexOf(x) < 0) wrong.push(x); });
+      const options = shuffle([l.en].concat(wrong), rnd);
+      steps.push({ type: 'choose', i, options, correct: options.indexOf(l.en) });
+    });
+    if (tier === 1) (scene.quiz || []).forEach((q, k) => steps.push({ type: 'quiz', k }));
+    return steps;
+  }
+  function sceneStars(player, id) {
+    const s = player.scenes && player.scenes[id];
+    return s && Number(s.stars) > 0 ? Math.min(3, Number(s.stars)) : 0;
+  }
+
+  // ---------- daily mission ----------
+  function todayOf(player, now) {
+    const day = dayKey(now);
+    if (!player.daily || player.daily.day !== day) player.daily = { day, done: {}, claimed: false };
+    return player.daily;
+  }
+  /** Three small steps a day: bring words back, one scene, one battle. */
+  function dailyPlan(player, content, scenes, now) {
+    const d = todayOf(player, now);
+    const due = escapedStage(content, player.stats, now.getTime());
+    const review = { id: 'review', done: !!d.done.review, kind: (due.words.length + due.sentences.length) >= 4 ? 'review' : 'blitz' };
+    const band = sceneBand(player.world);
+    const order = (scenes || []).filter(s => s.band === band).concat((scenes || []).filter(s => s.band !== band));
+    const sc = order.filter(s => sceneStars(player, s.id) < 3)[0] || order[0] || null;
+    const scene = { id: 'scene', done: !!d.done.scene, sceneId: sc ? sc.id : '', tier: sc ? Math.min(3, sceneStars(player, sc.id) + 1) : 1 };
+    const world = content.worlds.filter(w => w.id === player.world)[0] || content.worlds[0];
+    const st = world.stages.filter(s => stageStars(player, s.id) < 3)[0] || world.stages[0];
+    const battle = { id: 'battle', done: !!d.done.battle, stageId: st.id, tier: Math.min(3, stageStars(player, st.id) + 1) };
+    const steps = [review, scene, battle];
+    return { day: d.day, steps, allDone: steps.every(s => s.done), claimed: d.claimed };
+  }
+  /** Marks a step done. True exactly once per day: when the third step lands — time for the chest. */
+  function markDaily(player, id, now) {
+    const d = todayOf(player, now);
+    d.done[id] = true;
+    if (d.done.review && d.done.scene && d.done.battle && !d.claimed) { d.claimed = true; return true; }
+    return false;
+  }
+
   const SHOP = { fifty: 15, freeze: 15, heart: 25 };
 
   const api = {
     hash, rng, shuffle, slug, localize, stagePool, mergeStages, needsWork, statOf, recordStat, stageProgress,
     pickEntries, kindsFor, canDo, buildQuestion, buildPairs, checkTiles, clozeText, damage, createBattle,
     nextQuestion, applyAnswer, rewards, levelInfo, dayKey, bumpStreak, newPlayer, cleanPlayer, stageStars,
-    worldStars, escapedStage, SHOP, TIME,
+    worldStars, escapedStage, SHOP, TIME, isDue, speechMatch, sceneBand, sceneScript, sceneStars, dailyPlan, markDaily,
   };
   if (typeof window !== 'undefined') window.WM = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

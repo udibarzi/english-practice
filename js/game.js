@@ -7,7 +7,7 @@
  */
 (function () {
   'use strict';
-  const WM = window.WM, Monsters = window.Monsters, Sfx = window.Sfx;
+  const WM = window.WM, Monsters = window.Monsters, Sfx = window.Sfx, Mic = window.Mic;
   const Tracker = window.Tracker || null;
   const app = document.getElementById('app');
 
@@ -24,9 +24,10 @@
   const track = fn => { try { if (Tracker && state.trackOn) fn(Tracker); } catch (e) { /* never break the game */ } };
   const stars = (n, of) => { let s = ''; for (let i = 1; i <= (of || 3); i++) s += '<i class="' + (i <= n ? 'on' : '') + '">★</i>'; return '<span class="stars">' + s + '</span>'; };
 
-  const state = { raw: null, content: null, player: null, world: null, trackOn: false, timers: [] };
+  const state = { raw: null, content: null, rawScenes: [], scenes: [], player: null, world: null, trackOn: false, timers: [], chest: '' };
   let B = null;       // the running battle
   let Z = null;       // the running blitz
+  let SC = null;      // the running scene
 
   function later(fn, ms) { const id = setTimeout(fn, ms); state.timers.push(id); return id; }
   function clearTimers() { state.timers.forEach(clearTimeout); state.timers = []; }
@@ -52,6 +53,7 @@
     pl.gender = p.gender === 'male' ? 'male' : 'female';
     state.player = pl;
     state.content = WM.localize(state.raw, pl.gender);
+    state.scenes = pl.gender !== 'male' ? state.rawScenes : state.rawScenes.map(sc => Object.assign({}, sc, { lines: sc.lines.map(l => l.heM ? Object.assign({}, l, { he: l.heM }) : l) }));
     Sfx.on = pl.sound;
     store.set('wm_current', p.name);
     const prof = trackerProfiles().filter(x => x.name === p.name)[0];
@@ -65,6 +67,7 @@
       else wid = state.content.worlds[0].id;
     }
     state.world = worldById(wid);
+    pl.world = wid;
     showMap();
   }
   function worldById(id) { return state.content.worlds.filter(w => w.id === id)[0] || null; }
@@ -114,29 +117,30 @@
     const p = state.player, lv = WM.levelInfo(p.xp);
     return '<header class="hud"><button class="who" id="hudWho"><span class="avatar sm">' + esc(p.name.slice(0, 1)) + '</span></button>' +
       '<div class="lvl"><b>רמה ' + lv.level + '</b><div class="bar"><i style="width:' + Math.round(100 * lv.into / lv.need) + '%"></i></div></div>' +
-      '<span class="chip" title="ימים ברצף">🔥 ' + (p.streak.n || 0) + '</span><span class="chip" id="coins">🪙 ' + p.coins + '</span>' +
+      '<span class="chip" title="ימים ברצף">🔥 ' + (p.streak.n || 0) + '</span><button class="chip" id="coins">🪙 ' + p.coins + '</button>' +
       '<button class="icon-btn" id="hudSet" aria-label="הגדרות">⚙️</button></header>';
   }
   function tabs(active) {
-    const weak = WM.escapedStage(state.content, state.player.stats);
+    const weak = WM.escapedStage(state.content, state.player.stats, Date.now());
     const n = weak.words.length + weak.sentences.length;
     const t = (id, icon, label, badge) => '<button class="tab' + (active === id ? ' on' : '') + '" data-tab="' + id + '"><span class="tab-i">' + icon + '</span>' + label + (badge ? '<b class="badge">' + badge + '</b>' : '') + '</button>';
-    return '<nav class="tabs">' + t('map', '🗺️', 'מפה') + t('blitz', '⚡', 'בליץ') + t('escaped', '👻', 'ברחו', n || '') + t('album', '📖', 'אלבום') + t('shop', '🛒', 'חנות') + '</nav>';
+    return '<nav class="tabs">' + t('map', '🗺️', 'מפה') + t('scenes', '🎬', 'סצנות') + t('blitz', '⚡', 'בליץ') + t('escaped', '👻', 'חזרה', n > 30 ? '30+' : (n || '')) + t('album', '📖', 'אלבום') + '</nav>';
   }
   function bindChrome() {
     const w = $('#hudWho'); if (w) w.onclick = showPlayers;
     const s = $('#hudSet'); if (s) s.onclick = showSettings;
+    const c = $('#coins'); if (c) c.onclick = showShop;
     $$('.tab').forEach(b => b.onclick = () => {
       Sfx.tap();
       const t = b.dataset.tab;
-      if (t === 'map') showMap(); else if (t === 'blitz') showBlitzIntro(); else if (t === 'escaped') showEscaped(); else if (t === 'album') showAlbum(); else showShop();
+      if (t === 'map') showMap(); else if (t === 'scenes') showScenes(); else if (t === 'blitz') showBlitzIntro(); else if (t === 'escaped') showEscaped(); else if (t === 'album') showAlbum(); else showShop();
     });
   }
   function setHue() { document.documentElement.style.setProperty('--hue', state.world.hue); }
 
   function showMap() {
-    clearTimers(); B = null; Z = null;
-    Sfx.stopSay();
+    clearTimers(); B = null; Z = null; SC = null;
+    Sfx.stopSay(); Mic.stop();
     track(T => T.setPage({ topic: 'menu' }));
     const p = state.player, w = state.world;
     setHue();
@@ -154,8 +158,9 @@
     app.innerHTML = '<div class="screen map">' + hud() +
       '<nav class="worlds">' + state.content.worlds.map(x => '<button class="world-chip' + (x.id === w.id ? ' on' : '') + '" data-w="' + x.id + '">' + x.icon + ' ' + esc(x.name) + '</button>').join('') + '</nav>' +
       '<div class="world-head"><h1>' + w.icon + ' ' + esc(w.name) + '</h1><p>' + esc(w.desc) + '</p><div class="world-stars">⭐ ' + ws.got + ' / ' + ws.total + '</div></div>' +
-      '<div class="path">' + nodes + bossNode + '</div>' + tabs('map') + '</div>';
+      dailyCard() + '<div class="path">' + nodes + bossNode + '</div>' + tabs('map') + '</div>';
     bindChrome();
+    bindDaily();
     $$('.world-chip').forEach(b => b.onclick = () => { Sfx.tap(); state.world = worldById(b.dataset.w); p.world = state.world.id; savePlayer(); showMap(); });
     $$('.node[data-sid]').forEach(b => b.onclick = () => { Sfx.tap(); openStage(stageById(b.dataset.sid).stage); });
     $('#bossNode').onclick = () => {
@@ -164,6 +169,86 @@
       startBattle({ mode: 'boss', stage: WM.mergeStages('boss-' + w.id, boss.name, w.stages), tier: 2, boss: true, seed: boss.seed, name: boss.name, wid: w.id });
     };
     const on = $('.world-chip.on'); if (on && on.scrollIntoView) on.scrollIntoView({ inline: 'center', block: 'nearest' });
+  }
+
+  // ---------- daily mission ----------
+  function dailyCard() {
+    const plan = WM.dailyPlan(state.player, state.content, state.scenes, new Date());
+    const txt = { review: plan.steps[0].kind === 'review' ? ['👻', 'להחזיר מילים'] : ['⚡', 'סיבוב בליץ'], scene: ['🎬', 'סצנה אחת'], battle: ['⚔️', 'קרב אחד'] };
+    return '<div class="daily' + (plan.allDone ? ' all' : '') + '"><div class="daily-h"><b>🎯 המשימה של היום</b><span>' + (plan.allDone ? 'הושלמה! 🎁' : '3 צעדים קטנים ← תיבת אוצר') + '</span></div><div class="daily-steps">' +
+      plan.steps.map(s => '<button class="dstep' + (s.done ? ' done' : '') + '" data-d="' + s.id + '"><i>' + (s.done ? '✓' : txt[s.id][0]) + '</i>' + txt[s.id][1] + '</button>').join('') + '</div></div>';
+  }
+  function bindDaily() {
+    const p = state.player;
+    const plan = WM.dailyPlan(p, state.content, state.scenes, new Date());
+    $$('.dstep').forEach(b => b.onclick = () => {
+      Sfx.unlock(); Sfx.tap();
+      const st = plan.steps.filter(x => x.id === b.dataset.d)[0];
+      if (st.id === 'review') { if (st.kind === 'review') showEscaped(); else startBlitz(); }
+      else if (st.id === 'scene') { const sc = state.scenes.filter(x => x.id === st.sceneId)[0]; if (sc) playScene(sc, st.tier); else showScenes(); }
+      else { const f = stageById(st.stageId); const m = monsterOf(f.stage); startBattle({ mode: 'stage', stage: f.stage, tier: st.tier, seed: m.seed, name: m.name }); }
+    });
+  }
+  /** Ticks a step of today's mission; the third one opens the chest. */
+  function daily(id) {
+    const p = state.player;
+    if (!WM.markDaily(p, id, new Date())) return;
+    const k = ['fifty', 'freeze', 'heart'][Math.floor(Math.random() * 3)];
+    p.coins += 30; p.items[k]++;
+    state.chest = k;
+  }
+  function showChest() {
+    if (!state.chest) return;
+    const icon = { fifty: '✂️ רמז', freeze: '🧊 הקפאה', heart: '❤️ לב' }[state.chest];
+    state.chest = '';
+    Sfx.win();
+    const sh = sheet('<div class="chest">🎁</div><h2>המשימה של היום הושלמה!</h2><p class="sheet-sub">בתיבה: 🪙 30 ועוד ' + icon + '. מחר מחכה משימה חדשה.</p><button class="btn big primary" id="okChest">יש!</button>');
+    $('#okChest', sh.el).onclick = sh.close;
+  }
+
+  // ---------- speaking ----------
+  /**
+   * "Say it in English". With a working microphone the phone checks it; two
+   * misses, or no microphone, switch to: say it aloud, see the answer, judge
+   * yourself. play() plays the model recording. done(ok) is called once.
+   */
+  function sayWidget(box, target, play, done) {
+    let tries = 0, over = false;
+    const fin = ok => { if (over) return; over = true; Mic.stop(); done(ok); };
+    function drawSelf(note) {
+      box.innerHTML = '<div class="say">' + (note ? '<div class="say-note">' + note + '</div>' : '') + '<div class="say-msg">אומרים בקול רם באנגלית, ואז בודקים</div><button class="btn big primary" id="sayShow">👀 להראות את התשובה</button></div>';
+      $('#sayShow', box).onclick = () => {
+        box.innerHTML = '<div class="say"><div class="say-ans">' + en(target) + ' <button class="spk-in" id="sayPlay">🔊</button></div><div class="row"><button class="btn" id="sayNo">✗ עוד לא</button><button class="btn good" id="sayYes">✓ אמרתי נכון</button></div></div>';
+        play();
+        $('#sayPlay', box).onclick = play;
+        $('#sayYes', box).onclick = () => fin(true);
+        $('#sayNo', box).onclick = () => fin(false);
+      };
+    }
+    function drawMic(msg) {
+      box.innerHTML = '<div class="say"><button class="mic" id="micBtn" aria-label="מיקרופון">🎤</button><div class="say-msg" id="sayMsg">' + (msg || 'לוחצים ואומרים באנגלית') + '</div><button class="link-btn" id="noMic">בלי מיקרופון</button></div>';
+      $('#noMic', box).onclick = () => { Mic.stop(); drawSelf(); };
+      $('#micBtn', box).onclick = () => {
+        const btn = $('#micBtn', box);
+        if (!btn || btn.classList.contains('on')) return;
+        Sfx.stopSay();
+        btn.classList.add('on');
+        $('#sayMsg', box).textContent = 'מקשיב…';
+        Mic.listen(heard => {
+          if (over) return;
+          const m = WM.speechMatch(target, heard);
+          const first = heard.filter(h => h)[0] || '';
+          if (m.ok) { box.innerHTML = '<div class="say"><div class="say-ok">✓ ' + en(first) + '</div></div>'; fin(true); return; }
+          tries++;
+          const h = first ? 'שמעתי: ' + en('“' + first + '”') : 'לא שמעתי';
+          if (tries >= 2) drawSelf(h + ' — בודקים לבד'); else drawMic(h + '. עוד ניסיון');
+        }, () => {
+          if (over) return;
+          if (Mic.broken) drawSelf('המיקרופון לא זמין כאן — בודקים לבד'); else drawMic('לא שמעתי. עוד ניסיון');
+        });
+      };
+    }
+    if (Mic.usable()) drawMic(); else drawSelf();
   }
 
   function toast(msg) {
@@ -229,7 +314,7 @@
     clearTimers();
     Sfx.stopSay();
     const p = state.player;
-    const b = WM.createBattle({ stage: cfg.stage, tier: cfg.tier, stats: p.stats, rnd: WM.rng((Date.now() ^ WM.hash(cfg.seed)) >>> 0), boss: cfg.boss });
+    const b = WM.createBattle({ stage: cfg.stage, tier: cfg.tier, stats: p.stats, rnd: WM.rng((Date.now() ^ WM.hash(cfg.seed)) >>> 0), boss: cfg.boss, say: p.mic });
     B = { cfg, b, q: null, missed: [], elapsed: 0, frozen: false, running: false, lock: false, startXp: p.xp };
     track(T => { T.setPage({ topic: cfg.mode === 'stage' ? cfg.stage.id : 'game-' + cfg.mode, level: 'game', mode: 'tier' + cfg.tier }); T.session(); });
     app.innerHTML = '<div class="screen battle' + (cfg.boss ? ' is-boss' : '') + '"><header class="bhud"><button class="icon-btn" id="quit" aria-label="יציאה">✕</button>' +
@@ -301,6 +386,14 @@
     card.className = 'qcard k-' + q.kind;
     if (q.kind === 'pairs') { drawPairs(q); return; }
     const it = q.entry.item;
+    if (q.kind === 'say') {
+      B.frozen = true; ch.parentNode.classList.add('frozen');
+      card.innerHTML = '<div class="q-label">🎤 קריאת קרב — אומרים באנגלית, והמכה חזקה יותר</div><div class="q-he">' + esc(q.prompt) + '</div>';
+      ans.className = 'answers';
+      ans.innerHTML = '<div id="sayBox"></div>';
+      sayWidget($('#sayBox'), it.en, () => Sfx.say(it.en), ok => resolve(ok));
+      return;
+    }
     if (q.options) {
       let body;
       if (q.kind === 'cloze') body = '<div class="q-en" dir="ltr" lang="en">' + esc(q.cloze.before) + '<span class="gap">?</span>' + esc(q.cloze.after) + '</div><div class="q-hint">' + esc(q.hint) + '</div>';
@@ -416,7 +509,7 @@
     const sentence = entry.sent;
     if (ok) {
       const fast = !p.relaxed && !B.frozen && B.elapsed < 0.4 * q.limit;
-      const res = hitMonster(entry, { fast });
+      const res = hitMonster(entry, { fast, scale: q.kind === 'say' ? 1.5 : 1 });
       if (q.kind === 'cloze') { const g = $('.gap'); if (g) { g.textContent = q.cloze.blank; g.classList.add('filled'); } }
       let n = 0;
       const go = () => { if (++n === 2) { if (res.done) finish(); else nextQ(); } };
@@ -429,7 +522,7 @@
       Sfx.wrong(); Sfx.buzz(120);
       monAnim('attack'); flashHurt();
       drawHud();
-      reveal(it, res.done);
+      if (q.kind === 'say') later(() => { if (res.done) finish(); else nextQ(); }, 700); else reveal(it, res.done);
     }
   }
   function reveal(it, done) {
@@ -464,6 +557,7 @@
     if (!B || B.lock || !(p.items[k] > 0)) return;
     if (k === 'heart') { if (b.hearts >= b.maxHearts) { toast('הלבבות מלאים'); return; } b.hearts++; }
     else if (k === 'freeze') { if (p.relaxed || B.frozen) return; B.frozen = true; $('.charge').classList.add('frozen'); }
+    else if (q.kind === 'say') return;
     else if (q.options) {
       const wrong = $$('.opt').filter(x => Number(x.dataset.i) !== q.correct && !x.disabled);
       if (wrong.length < 2) return;
@@ -508,6 +602,7 @@
     if (b.won && cfg.mode === 'boss') { fresh = !p.bosses[cfg.wid]; p.bosses[cfg.wid] = true; }
     const lvl = WM.levelInfo(p.xp).level;
     if (lvl > before) { p.coins += 10; p.items.heart++; }
+    daily(cfg.mode === 'escaped' ? 'review' : 'battle');
     savePlayer();
     track(T => T.setPage({ topic: 'menu' }));
     const missed = B.missed.slice(0, 8);
@@ -532,6 +627,7 @@
     $('#home').onclick = showMap;
     B = null;
     window.scrollTo(0, 0);
+    showChest();
   }
   function confetti() {
     const c = $('#confetti');
@@ -544,16 +640,16 @@
 
   // ---------- escaped words ----------
   function showEscaped() {
-    const st = WM.escapedStage(state.content, state.player.stats);
+    const st = WM.escapedStage(state.content, state.player.stats, Date.now());
     const n = st.words.length + st.sentences.length;
     if (n < 4) {
       clearTimers();
-      app.innerHTML = '<div class="screen simple">' + hud() + '<div class="center-card"><div class="res-mon">' + Monsters.svg('escaped', { tier: 1, mood: 'happy' }) + '</div><h1>👻 המילים שברחו</h1>' +
-        '<p>כל מילה שמפספסים בקרב בורחת לכאן. כשיצטברו לפחות 4 — אפשר לצאת לצוד אותן.</p><p class="big-num">' + n + ' / 4</p></div>' + tabs('escaped') + '</div>';
+      app.innerHTML = '<div class="screen simple">' + hud() + '<div class="center-card"><div class="res-mon">' + Monsters.svg('escaped', { tier: 1, mood: 'happy' }) + '</div><h1>👻 חזרה</h1>' +
+        '<p>לכאן מגיעות מילים שפספסת, ומילים שהגיע הזמן לחזור עליהן — אחרי יום, 3 ימים, שבוע… ככה הן נשארות בראש. כשיש לפחות 4, יוצאים לצוד אותן.</p><p class="big-num">' + n + ' / 4</p></div>' + tabs('escaped') + '</div>';
       bindChrome();
       return;
     }
-    startBattle({ mode: 'escaped', stage: st, tier: 2, seed: 'escaped', name: 'רוח המילים שברחו' });
+    startBattle({ mode: 'escaped', stage: st, tier: 2, seed: 'escaped', name: 'רוח המילים' });
   }
 
   // ---------- blitz ----------
@@ -629,6 +725,7 @@
     const coins = Math.floor(z.score / 25);
     p.coins += coins; p.xp += z.right;
     p.streak = WM.bumpStreak(p.streak, new Date());
+    daily('review');
     savePlayer();
     track(T => T.setPage({ topic: 'menu' }));
     app.innerHTML = '<div class="screen result ' + (record ? 'win' : '') + '">' + (record ? '<div class="confetti" id="confetti"></div>' : '') + '<h1>' + (record ? '🏆 שיא חדש!' : '⚡ נגמר הזמן') + '</h1>' +
@@ -638,6 +735,148 @@
     if (record) { Sfx.win(); confetti(); } else Sfx.coin();
     $('#again').onclick = startBlitz;
     $('#home').onclick = showMap;
+    showChest();
+  }
+
+  // ---------- scenes ----------
+  const BANDS = [null, 'שיחות ראשונות', 'מסתדרים בעולם', 'נשמעים טבעי'];
+  const SCENE_TIERS = [null,
+    { label: 'מקשיבים', what: 'שומעים את השיחה ועונים מה קרה' },
+    { label: 'התור שלך', what: 'בוחרים מה לומר' },
+    { label: 'בקול רם', what: 'אומרים את השורות שלך' }];
+
+  function showScenes() {
+    clearTimers(); SC = null; Sfx.stopSay(); Mic.stop();
+    track(T => T.setPage({ topic: 'menu' }));
+    const p = state.player, mine = WM.sceneBand(p.world);
+    const order = [mine].concat([1, 2, 3].filter(b => b !== mine));
+    const html = order.map(b => {
+      const list = state.scenes.filter(s => s.band === b);
+      if (!list.length) return '';
+      return '<h2>' + BANDS[b] + (b === mine ? ' · הרמה שלך' : '') + '</h2>' + list.map(s => '<button class="scene-card' + (WM.sceneStars(p, s.id) ? ' won' : '') + '" data-id="' + s.id + '"><span class="scene-i">' + s.icon + '</span><span class="scene-t"><b>' + esc(s.title) + '</b><em>' + esc(s.place) + '</em></span>' + stars(WM.sceneStars(p, s.id)) + '</button>').join('');
+    }).join('');
+    app.innerHTML = '<div class="screen scenes">' + hud() + '<div class="world-head"><h1>🎬 סצנות</h1><p>שיחות אמיתיות מהחיים. קודם מקשיבים, אחר כך התור שלך לדבר.</p></div>' + html + tabs('scenes') + '</div>';
+    bindChrome();
+    $$('.scene-card').forEach(b => b.onclick = () => { Sfx.tap(); openScene(state.scenes.filter(s => s.id === b.dataset.id)[0]); });
+    window.scrollTo(0, 0);
+  }
+  function openScene(sc) {
+    const st = WM.sceneStars(state.player, sc.id);
+    const sh = sheet('<button class="sheet-x" aria-label="סגירה">✕</button><div class="scene-big">' + sc.icon + '</div><h2>' + esc(sc.title) + '</h2><p class="sheet-sub">' + esc(sc.place) + ' · עם ' + esc(sc.cast.A.he) + '</p>' +
+      '<div class="tiers">' + [1, 2, 3].map(t => '<button class="tier-btn t' + t + (st >= t ? ' done' : '') + '" data-t="' + t + '">' + stars(t) + '<b>' + SCENE_TIERS[t].label + '</b><span>' + SCENE_TIERS[t].what + '</span>' + (st >= t ? '<em>✓</em>' : '') + '</button>').join('') + '</div>');
+    $('.sheet-x', sh.el).onclick = sh.close;
+    $$('.tier-btn', sh.el).forEach(b => b.onclick = () => { sh.close(); Sfx.unlock(); playScene(sc, Number(b.dataset.t)); });
+  }
+  function lineUrl(sc, l) {
+    const v = l.w === 'A' ? sc.cast.A.voice : (state.player.gender === 'male' ? 'm' : 'f');
+    return 'audio/scenes/' + v + '-' + WM.slug(l.en) + '.mp3';
+  }
+  function playScene(sc, tier) {
+    clearTimers(); Sfx.stopSay(); Mic.stop();
+    SC = { sc, tier, steps: WM.sceneScript(sc, tier, WM.rng(Date.now() >>> 0)), i: -1, mistakes: 0, right: 0 };
+    track(T => { T.setPage({ topic: 'game-scene', level: 'game', mode: sc.id.slice(0, 20) }); T.session(); });
+    app.innerHTML = '<div class="screen scene"><header class="bhud"><button class="icon-btn" id="quit" aria-label="יציאה">✕</button><div class="scene-title">' + sc.icon + ' ' + esc(sc.title) + '</div><div class="scene-prog" id="sprog"></div></header>' +
+      '<div class="chat" id="chat" dir="ltr"></div><div class="act" id="act"></div></div>';
+    $('#quit').onclick = () => { SC = null; Sfx.stopSay(); Mic.stop(); showScenes(); };
+    sceneNext();
+  }
+  function bubble(l, pending) {
+    const sc = SC.sc, me = l.w === 'B';
+    const d = document.createElement('div');
+    d.className = 'bub ' + (me ? 'me' : 'them') + (pending ? ' pending' : '');
+    d.innerHTML = (me ? '' : '<span class="bub-av">' + Monsters.svg('cast-' + sc.id, { tier: 1 }) + '</span>') +
+      '<button class="bub-body"><span class="bub-who">' + (me ? esc(state.player.name) : esc(sc.cast.A.name)) + '</span><span class="bub-en" lang="en">' + (pending ? '<i class="dots">•••</i>' : esc(l.en)) + '</span><span class="bub-he hidden" dir="rtl">' + esc(l.he) + '</span></button>';
+    $('.bub-body', d).onclick = () => { if (d.classList.contains('pending')) return; $('.bub-he', d).classList.toggle('hidden'); Sfx.playFile(lineUrl(sc, l), l.en); };
+    const chat = $('#chat');
+    chat.appendChild(d);
+    chat.scrollTop = chat.scrollHeight;
+    return d;
+  }
+  function showLine(d, l) {
+    d.classList.remove('pending');
+    $('.bub-en', d).textContent = l.en;
+    const chat = $('#chat'); if (chat) chat.scrollTop = chat.scrollHeight;
+  }
+  function sceneNext() {
+    if (!SC) return;
+    SC.i++;
+    const run = SC, sc = SC.sc, act = $('#act');
+    $('#sprog').textContent = Math.min(SC.i + 1, SC.steps.length) + ' / ' + SC.steps.length;
+    if (SC.i >= SC.steps.length) return sceneEnd();
+    const st = SC.steps[SC.i];
+    const alive = () => SC === run;
+    const l = st.type === 'quiz' ? null : sc.lines[st.i];
+    const speak = (d, then) => {
+      let n = 0;
+      const go = () => { if (++n === 2 && alive()) { showLine(d, l); later(then, 450); } };
+      later(go, 500);
+      Sfx.playFile(lineUrl(sc, l), l.en, go, 9000);
+    };
+    if (st.type === 'hear') {
+      act.innerHTML = '<div class="act-hint">👂 מקשיבים… נגיעה בבועה מראה את התרגום</div>';
+      speak(bubble(l, true), sceneNext);
+    } else if (st.type === 'choose') {
+      act.innerHTML = '<div class="act-cue"><span>התור שלך. מה אומרים?</span><b>' + esc(l.he) + '</b></div><div class="act-opts">' + st.options.map((o, i) => '<button class="opt" dir="ltr" lang="en" data-i="' + i + '">' + esc(o) + '</button>').join('') + '</div>';
+      let missed = false;
+      $$('.act-opts .opt').forEach(x => x.onclick = () => {
+        if (x.disabled || !alive()) return;
+        if (Number(x.dataset.i) !== st.correct) { x.disabled = true; x.classList.add('wrong'); missed = true; SC.mistakes++; Sfx.wrong(); return; }
+        if (!missed) SC.right++;
+        track(T => T.answer({ kind: 'game-scene', item: l.en, correct: !missed }));
+        Sfx.pair();
+        act.innerHTML = '';
+        speak(bubble(l, false), sceneNext);
+      });
+    } else if (st.type === 'say') {
+      act.innerHTML = '<div class="act-cue"><span>התור שלך. אומרים באנגלית:</span><b>' + esc(l.he) + '</b></div><div id="sayBox"></div>';
+      sayWidget($('#sayBox'), l.en, () => Sfx.playFile(lineUrl(sc, l), l.en), ok => {
+        if (!alive()) return;
+        if (ok) { SC.right++; Sfx.pair(); } else SC.mistakes++;
+        track(T => T.answer({ kind: 'game-scene-say', item: l.en, correct: ok }));
+        act.innerHTML = '';
+        speak(bubble(l, false), sceneNext);
+      });
+    } else {
+      const q = sc.quiz[st.k];
+      act.innerHTML = '<div class="act-cue"><span>מה הבנת?</span><b>' + esc(q.q) + '</b></div><div class="act-opts">' + q.options.map((o, i) => '<button class="opt" data-i="' + i + '">' + esc(o) + '</button>').join('') + '</div>';
+      $$('.act-opts .opt').forEach(x => x.onclick = () => {
+        if (!alive() || act.dataset.lock === '1') return;
+        act.dataset.lock = '1';
+        const ok = Number(x.dataset.i) === q.correct;
+        x.classList.add(ok ? 'right' : 'wrong');
+        if (!ok) { $$('.act-opts .opt')[q.correct].classList.add('right'); SC.mistakes++; Sfx.wrong(); } else { SC.right++; Sfx.pair(); }
+        track(T => T.answer({ kind: 'game-scene-quiz', item: sc.id + ' q' + (st.k + 1), correct: ok }));
+        later(() => { act.dataset.lock = ''; sceneNext(); }, ok ? 600 : 1500);
+      });
+    }
+  }
+  function sceneEnd() {
+    const p = state.player, run = SC, sc = run.sc, tier = run.tier;
+    const old = WM.sceneStars(p, sc.id);
+    const before = WM.levelInfo(p.xp).level;
+    const clean = run.mistakes === 0;
+    const coins = 5 * tier + (clean ? 5 : 0), xp = 10 * tier + run.right * 2;
+    p.scenes[sc.id] = { stars: Math.max(old, tier) };
+    p.coins += coins; p.xp += xp;
+    p.streak = WM.bumpStreak(p.streak, new Date());
+    const lvl = WM.levelInfo(p.xp).level;
+    if (lvl > before) { p.coins += 10; p.items.heart++; }
+    daily('scene');
+    savePlayer();
+    track(T => T.setPage({ topic: 'menu' }));
+    SC = null;
+    app.innerHTML = '<div class="screen result win"><div class="confetti" id="confetti"></div><h1>🎬 סצנה הושלמה!</h1><p class="res-line"><b>' + esc(sc.title) + '</b> ' + stars(tier, tier) + '</p>' +
+      '<div class="loot"><span>🪙 +' + coins + '</span><span>✨ +' + xp + ' XP</span>' + (clean ? '<span>💎 בלי טעות</span>' : '') + '</div>' +
+      (lvl > before ? '<div class="levelup">⬆️ עלית לרמה ' + lvl + '! מתנה: 🪙 10 ועוד ❤️</div>' : '') +
+      '<div class="missed"><h3>כל השיחה — נגיעה כדי לשמוע שוב:</h3>' + sc.lines.map((l, i) => '<button class="study-row' + (l.w === 'B' ? ' mine' : '') + '" data-i="' + i + '">' + en(l.en) + '<span class="he">' + esc(l.he) + '</span><span class="spk">🔊</span></button>').join('') + '</div>' +
+      '<div class="res-btns">' + (tier < 3 ? '<button class="btn big primary" id="next">לשלב הבא: ' + SCENE_TIERS[tier + 1].label + ' ' + stars(tier + 1, tier + 1) + '</button>' : '') + '<button class="btn big' + (tier < 3 ? '' : ' primary') + '" id="more">עוד סצנות</button><button class="btn big" id="home">למפה</button></div></div>';
+    Sfx.win(); confetti();
+    $$('.study-row').forEach(x => x.onclick = () => { const l = sc.lines[Number(x.dataset.i)]; Sfx.playFile(lineUrl(sc, l), l.en); });
+    const nx = $('#next'); if (nx) nx.onclick = () => playScene(sc, tier + 1);
+    $('#more').onclick = showScenes;
+    $('#home').onclick = showMap;
+    window.scrollTo(0, 0);
+    showChest();
   }
 
   // ---------- album, shop, settings ----------
@@ -669,9 +908,10 @@
     clearTimers();
     const p = state.player;
     app.innerHTML = '<div class="screen shop">' + hud() + '<div class="world-head"><h1>🛒 החנות</h1><p>מטבעות מרוויחים בקרבות ובבליץ.</p></div>' +
-      SHOP_ITEMS.map(it => '<div class="shop-row"><span class="shop-i">' + it.icon + '</span><div class="shop-t"><b>' + it.name + '</b><span>' + it.what + '</span><em>יש לך: ' + p.items[it.k] + '</em></div>' +
-        '<button class="btn buy" data-k="' + it.k + '"' + (p.coins >= WM.SHOP[it.k] ? '' : ' disabled') + '>🪙 ' + WM.SHOP[it.k] + '</button></div>').join('') + tabs('shop') + '</div>';
+      '<button class="link-btn back-link" id="shopBack">→ חזרה למפה</button>' + SHOP_ITEMS.map(it => '<div class="shop-row"><span class="shop-i">' + it.icon + '</span><div class="shop-t"><b>' + it.name + '</b><span>' + it.what + '</span><em>יש לך: ' + p.items[it.k] + '</em></div>' +
+        '<button class="btn buy" data-k="' + it.k + '"' + (p.coins >= WM.SHOP[it.k] ? '' : ' disabled') + '>🪙 ' + WM.SHOP[it.k] + '</button></div>').join('') + tabs('') + '</div>';
     bindChrome();
+    $('#shopBack').onclick = showMap;
     $$('.buy').forEach(b => b.onclick = () => {
       const k = b.dataset.k;
       if (p.coins < WM.SHOP[k]) return;
@@ -686,10 +926,12 @@
       '<button class="set-row" id="sSound"><span>🔊 צלילי משחק</span><b>' + (p.sound ? 'פועל' : 'כבוי') + '</b></button>' +
       '<button class="set-row" id="sRelax"><span>🐢 בלי שעון</span><b>' + (p.relaxed ? 'פועל' : 'כבוי') + '</b></button>' +
       '<p class="sheet-sub">בלי שעון: המפלצת לא תוקפת כשהזמן נגמר, ואין מכות מהירות.</p>' +
+      '<button class="set-row" id="sMic"><span>🎤 שאלות דיבור בקרבות</span><b>' + (p.mic ? 'פועל' : 'כבוי') + '</b></button>' +
       '<button class="set-row" id="sWho"><span>👥 להחליף שחקן</span><b>' + esc(p.name) + '</b></button>' +
       '<a class="link-btn" href="../tirgul/">לאפליקציית התרגול הרגילה ←</a>');
     $('.sheet-x', sh.el).onclick = sh.close;
     $('#sSound', sh.el).onclick = () => { p.sound = !p.sound; Sfx.on = p.sound; savePlayer(); sh.close(); showSettings(); };
+    $('#sMic', sh.el).onclick = () => { p.mic = !p.mic; savePlayer(); sh.close(); showSettings(); };
     $('#sRelax', sh.el).onclick = () => { p.relaxed = !p.relaxed; savePlayer(); sh.close(); showSettings(); };
     $('#sWho', sh.el).onclick = () => { sh.close(); showPlayers(); };
   }
@@ -699,7 +941,11 @@
     try { if (Tracker) Tracker.attach(); } catch (e) { /* tracking is optional */ }
     document.addEventListener('pointerdown', Sfx.unlock, { once: true });
     setInterval(tick, 100);
-    fetch('data/content.json', { cache: 'no-cache' }).then(r => r.json()).then(data => {
+    const scenesP = fetch('data/scenes.json', { cache: 'no-cache' }).then(r => r.json()).catch(() => ({ scenes: [] }));
+    Promise.all([fetch('data/content.json', { cache: 'no-cache' }).then(r => r.json()), scenesP]).then(both => {
+      const data = both[0];
+      state.rawScenes = both[1].scenes || [];
+      state.scenes = state.rawScenes;
       state.raw = data;
       state.content = data;
       const list = loadPlayers();
@@ -710,6 +956,6 @@
       app.innerHTML = '<div class="screen players"><h1 class="title">אופס</h1><p class="sub">לא הצלחנו לטעון את המשחק. נסו לרענן את הדף.</p></div>';
     });
   }
-  window.WMGame = { state, showMap, startBattle, battle: () => B, blitz: () => Z };
+  window.WMGame = { state, showMap, startBattle, battle: () => B, blitz: () => Z, scene: () => SC };
   boot();
 })();

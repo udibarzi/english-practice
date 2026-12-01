@@ -21,6 +21,17 @@ const ok = (c, msg) => { n++; if (!c) { failed++; console.log('✖ ' + msg); } e
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error' && !/mp3|ERR_|play\(\)/.test(m.text())) errors.push(m.text()); });
+  // recordings end at once, and the fake recogniser "hears" whatever window.__say holds (null = no microphone on this device)
+  await page.addInitScript(() => {
+    window.Audio = function () { this.play = () => { setTimeout(() => { if (this.onended) this.onended(); }, 20); return Promise.resolve(); }; this.pause = () => {}; };
+    window.__say = null;
+    const SR = function () {
+      this.start = () => setTimeout(() => { if (this.onresult) this.onresult({ results: [[{ transcript: window.__say }]] }); }, 30);
+      this.stop = () => {}; this.abort = () => {};
+    };
+    Object.defineProperty(window, 'webkitSpeechRecognition', { get: () => (window.__say === null ? undefined : SR) });
+    Object.defineProperty(window, 'SpeechRecognition', { get: () => undefined });
+  });
   const shot = async name => { if (shots) await page.screenshot({ path: path.join(shots, name + '.png') }); };
 
   // answer the current question; right=true picks the answer, false a wrong one
@@ -37,6 +48,9 @@ const ok = (c, msg) => { n++; if (!c) { failed++; console.log('✖ ' + msg); } e
         await page.locator('.pair[data-s="he"][data-i="' + (right ? idx : (Number(idx) + 1) % 4) + '"]').click();
         if (!right) break;
       }
+    } else if (kind === 'say') {
+      await page.click('#sayShow');
+      await page.click(right ? '#sayYes' : '#sayNo');
     } else if (await page.locator('.opt').count()) {
       const c = await page.evaluate(() => WMGame.battle().q.correct);
       await page.locator('.opt').nth(right ? c : (c + 1) % 3).click();
@@ -68,6 +82,7 @@ const ok = (c, msg) => { n++; if (!c) { failed++; console.log('✖ ' + msg); } e
   await page.waitForSelector('.path .node');
   ok(await page.locator('.node[data-sid]').count() === 3, 'new player lands on a map with the world stages');
   ok(await page.locator('#bossNode.locked').count() === 1, 'boss is locked at the start');
+  ok(await page.locator('.dstep').count() === 3 && await page.locator('.dstep.done').count() === 0, 'the daily mission shows three open steps');
   await shot('02-map');
 
   await page.locator('.node[data-sid]').first().click();
@@ -112,7 +127,7 @@ const ok = (c, msg) => { n++; if (!c) { failed++; console.log('✖ ' + msg); } e
   for (let i = 0; i < 12 && !(await page.locator('.result').count()); i++) {
     const kind = await page.evaluate(() => { const b = WMGame.battle(); return b && !b.lock ? b.q.kind : null; });
     if (!kind) { await page.waitForTimeout(150); continue; }
-    if (kind === 'pairs') { await answer(true); continue; }
+    if (kind === 'pairs' || kind === 'say') { await answer(true); continue; }
     if (await page.locator('.opt').count()) {
       const c = await page.evaluate(() => WMGame.battle().q.correct);
       await page.locator('.opt').nth((c + 1) % 3).click();
@@ -159,7 +174,7 @@ const ok = (c, msg) => { n++; if (!c) { failed++; console.log('✖ ' + msg); } e
   await page.click('.tab[data-tab="album"]');
   ok(Number(await page.locator('#albumGot').textContent()) === 4, 'album counts the caught monsters');
   await shot('10-album');
-  await page.click('.tab[data-tab="shop"]');
+  await page.click('#coins');
   await page.locator('.buy').first().click();
   ok((await page.evaluate(() => WMGame.state.player.coins)) < 200 && await page.locator('.shop-row').count() === 3, 'shop sells items');
   await shot('11-shop');
@@ -173,7 +188,71 @@ const ok = (c, msg) => { n++; if (!c) { failed++; console.log('✖ ' + msg); } e
   ok((await page.evaluate(() => WMGame.state.player.blitz.A1)) > 0, 'blitz saves the best score');
   await page.click('#home');
 
-  // escaped words hunt needs 4; reload keeps everything
+  ok(await page.locator('.dstep.done').count() === 2, 'a battle and a blitz tick two steps of the daily mission');
+
+  // scenes: listen, choose, speak
+  await page.click('.tab[data-tab="scenes"]');
+  ok(await page.locator('.scene-card').count() === 18, 'the scenes list shows all scenes');
+  await shot('13-scenes');
+  await page.locator('.scene-card').first().click();
+  await page.click('.tier-btn[data-t="1"]');
+  await page.waitForSelector('.act-opts .opt', { timeout: 30000 });
+  ok(await page.locator('.bub').count() === 8 && await page.locator('.bub.pending').count() === 0, 'tier 1 plays the whole dialogue before the questions');
+  await page.locator('.bub-body').first().click();
+  ok(await page.locator('.bub-he:not(.hidden)').count() === 1, 'tapping a bubble shows its translation');
+  await shot('14-scene-listen');
+  for (let i = 0; i < 3; i++) {
+    const c = await page.evaluate(() => { const r = WMGame.scene(); return r.sc.quiz[r.steps[r.i].k].correct; });
+    await page.locator('.act-opts .opt').nth(c).click();
+    await page.waitForTimeout(750);
+  }
+  await page.waitForSelector('.result');
+  ok((await page.evaluate(() => WMGame.state.player.scenes['new-friend'].stars)) === 1, 'finishing tier 1 gives the scene a star');
+  await page.waitForSelector('#okChest');
+  ok((await page.evaluate(() => WMGame.state.player.daily.claimed)) === true, 'the third daily step opens the chest');
+  await shot('15-chest');
+  await page.click('#okChest');
+  await page.click('#next');
+  for (let i = 0; i < 4; i++) {
+    await page.waitForSelector('.act-opts .opt[lang="en"]', { timeout: 15000 });
+    if (i === 0) await shot('16-scene-choose');
+    const c = await page.evaluate(() => { const r = WMGame.scene(); return r.steps[r.i].correct; });
+    if (i === 0) { await page.locator('.act-opts .opt').nth((c + 1) % 3).click(); ok(await page.locator('.act-opts .opt.wrong').count() === 1, 'a wrong reply is marked and I can try again'); }
+    await page.locator('.act-opts .opt').nth(c).click();
+    await page.waitForFunction(() => !document.querySelector('.act-opts'));
+  }
+  await page.waitForSelector('.result');
+  ok((await page.evaluate(() => WMGame.state.player.scenes['new-friend'].stars)) === 2, 'tier 2 gives two stars');
+  await page.evaluate(() => { window.__say = ''; });
+  await page.click('#next');
+  // tier 3 with a microphone: first line said right, second said wrong twice then self-checked
+  await page.waitForSelector('#micBtn', { timeout: 15000 });
+  await shot('17-scene-say');
+  await page.evaluate(() => { const r = WMGame.scene(); window.__say = r.sc.lines[r.steps[r.i].i].en.toLowerCase().replace(/[.,!?]/g, ''); });
+  await page.click('#micBtn');
+  await page.waitForFunction(() => document.querySelectorAll('.bub.me').length === 1);
+  ok(true, 'saying the line into the microphone is accepted');
+  await page.waitForSelector('#micBtn', { timeout: 15000 });
+  await page.evaluate(() => { window.__say = 'banana banana'; });
+  await page.click('#micBtn');
+  await page.waitForFunction(() => /banana/.test(document.querySelector('#sayMsg') ? document.querySelector('#sayMsg').textContent : ''));
+  await page.click('#micBtn');
+  await page.waitForSelector('#sayShow');
+  ok(true, 'two misses switch to say-then-check-yourself');
+  await page.click('#sayShow');
+  await page.click('#sayYes');
+  for (let i = 0; i < 2; i++) {
+    await page.waitForSelector('#micBtn', { timeout: 15000 });
+    await page.click('#noMic');
+    await page.click('#sayShow');
+    await page.click('#sayYes');
+  }
+  await page.waitForSelector('.result');
+  ok((await page.evaluate(() => WMGame.state.player.scenes['new-friend'].stars)) === 3, 'tier 3 gives three stars');
+  await page.click('#home');
+  await page.evaluate(() => { window.__say = null; });
+
+  // reload keeps everything
   await page.reload();
   await page.waitForSelector('.path .node');
   ok((await page.evaluate(() => WMGame.state.player.stages['ladder-a1-01'].stars)) === 3, 'progress survives a reload');
