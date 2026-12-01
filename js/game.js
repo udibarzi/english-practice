@@ -24,6 +24,29 @@
   const track = fn => { try { if (Tracker && state.trackOn) fn(Tracker); } catch (e) { /* never break the game */ } };
   const stars = (n, of) => { let s = ''; for (let i = 1; i <= (of || 3); i++) s += '<i class="' + (i <= n ? 'on' : '') + '">★</i>'; return '<span class="stars">' + s + '</span>'; };
 
+  // ---------- icons (drawn, no emoji) ----------
+  const ic = body => '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#17141f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + body + '</svg>';
+  const I = {
+    coin: ic('<circle cx="12" cy="12" r="9" fill="#ffd84d"/><circle cx="12" cy="12" r="4.2"/>'),
+    flame: ic('<path d="M12 3c1 3.5 5.5 5.5 5.5 10.2a5.5 5.5 0 01-11 0c0-2 1-3.4 2.2-4.2.2 1.6.9 2.4 1.7 2.6C10.2 9 10.8 5.5 12 3z" fill="#ff6b5e"/>'),
+    heart: ic('<path d="M12 20.5s-8-4.8-8-10.6a4.5 4.5 0 018-2.8 4.5 4.5 0 018 2.8c0 5.8-8 10.6-8 10.6z" fill="#ff6b5e"/>'),
+    gear: ic('<circle cx="12" cy="12" r="3.4"/><path d="M12 2.8v2.8M12 18.4v2.8M2.8 12h2.8M18.4 12h2.8M5.5 5.5l2 2M16.5 16.5l2 2M18.5 5.5l-2 2M7.5 16.5l-2 2"/>'),
+    sound: ic('<path d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4z" fill="#17141f"/><path d="M15.5 9a4.2 4.2 0 010 6M18.2 6.5a8 8 0 010 11"/>'),
+    mic: ic('<rect x="9" y="3" width="6" height="11" rx="3" fill="#17141f"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3M8.5 21h7"/>'),
+    map: ic('<path d="M3.5 6.5l5.5-2 6 2 5.5-2v13l-5.5 2-6-2-5.5 2v-13zM9 4.5v13M15 6.5v13"/>'),
+    chat: ic('<path d="M4 5h16v11H11l-4.5 4v-4H4V5z"/><path d="M8 9h8M8 12.2h5"/>'),
+    bolt: ic('<path d="M13.5 2.5L5 13.5h6l-1.5 8L19 10.5h-6l.5-8z" fill="#ffd84d"/>'),
+    repeat: ic('<path d="M19.5 9A8 8 0 005 8.2M4.5 15A8 8 0 0019 15.8M19.8 4.2V9H15M4.2 19.8V15H9"/>'),
+    book: ic('<path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5v13"/>'),
+    bag: ic('<path d="M5.5 8.5h13l-1 11.5h-11l-1-11.5zM9 8.5V7a3 3 0 016 0v1.5"/>'),
+    bulb: ic('<path d="M12 3.5a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3.5z" fill="#ffd84d"/><path d="M9.5 20.5h5"/>'),
+    snow: ic('<path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9" stroke="#3a9be0"/>'),
+    lock: ic('<rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 017 0v2.5"/>'),
+    crown: ic('<path d="M4.5 18.5h15l1.5-10-5 4-4-7-4 7-5-4 1.5 10z" fill="#ffd84d"/>'),
+    sword: ic('<path d="M19.5 4.5l-10 10M19.5 4.5h-4.5M19.5 4.5V9M7 12l5 5M5 19l3.5-3.5"/>'),
+    gift: ic('<rect x="4.5" y="11" width="15" height="9.5" rx="1.5" fill="#ff6b5e"/><rect x="3" y="7.5" width="18" height="4" rx="1" fill="#ffd84d"/><path d="M12 7.5v13M12 7.5C10.5 4 6.5 4.3 7.5 6.7c.6 1.3 3 .8 4.5.8zm0 0c1.5-3.5 5.5-3.2 4.5-.8-.6 1.3-3 .8-4.5.8z"/>'),
+  };
+
   const state = { raw: null, content: null, rawScenes: [], scenes: [], player: null, world: null, trackOn: false, timers: [], chest: '' };
   let B = null;       // the running battle
   let Z = null;       // the running blitz
@@ -96,7 +119,7 @@
           '</span><span class="who-lvl">רמה ' + WM.levelInfo(pl.xp).level + '</span></button>';
       }).join('') + '<button class="who-card add" id="addPlayer"><span class="avatar">+</span><span class="who-name">שחקן חדש</span></button></div>' +
       '<form id="newPlayer" class="new-player hidden"><input id="npName" maxlength="20" placeholder="שם פרטי" autocomplete="off">' +
-      '<div class="row"><button type="button" class="btn" data-g="female">👧 בת</button><button type="button" class="btn" data-g="male">👦 בן</button></div></form></div>';
+      '<div class="row"><button type="button" class="btn" data-g="female">בת</button><button type="button" class="btn" data-g="male">בן</button></div></form></div>';
     $$('.who-card[data-i]').forEach(b => b.onclick = () => { Sfx.unlock(); Sfx.tap(); selectPlayer(list[Number(b.dataset.i)]); });
     $('#addPlayer').onclick = () => { $('#newPlayer').classList.remove('hidden'); $('#npName').focus(); };
     $('#newPlayer').onsubmit = e => e.preventDefault();
@@ -117,14 +140,14 @@
     const p = state.player, lv = WM.levelInfo(p.xp);
     return '<header class="hud"><button class="who" id="hudWho"><span class="avatar sm">' + esc(p.name.slice(0, 1)) + '</span></button>' +
       '<div class="lvl"><b>רמה ' + lv.level + '</b><div class="bar"><i style="width:' + Math.round(100 * lv.into / lv.need) + '%"></i></div></div>' +
-      '<span class="chip" title="ימים ברצף">🔥 ' + (p.streak.n || 0) + '</span><button class="chip" id="coins">🪙 ' + p.coins + '</button>' +
-      '<button class="icon-btn" id="hudSet" aria-label="הגדרות">⚙️</button></header>';
+      '<span class="chip" title="ימים ברצף">' + I.flame + ' ' + (p.streak.n || 0) + '</span><button class="chip" id="coins">' + I.coin + ' ' + p.coins + '</button>' +
+      '<button class="icon-btn" id="hudSet" aria-label="הגדרות">' + I.gear + '</button></header>';
   }
   function tabs(active) {
     const weak = WM.escapedStage(state.content, state.player.stats, Date.now());
     const n = weak.words.length + weak.sentences.length;
     const t = (id, icon, label, badge) => '<button class="tab' + (active === id ? ' on' : '') + '" data-tab="' + id + '"><span class="tab-i">' + icon + '</span>' + label + (badge ? '<b class="badge">' + badge + '</b>' : '') + '</button>';
-    return '<nav class="tabs">' + t('map', '🗺️', 'מפה') + t('scenes', '🎬', 'סצנות') + t('blitz', '⚡', 'בליץ') + t('escaped', '👻', 'חזרה', n > 30 ? '30+' : (n || '')) + t('album', '📖', 'אלבום') + '</nav>';
+    return '<nav class="tabs">' + t('map', '' + I.map + '', 'מפה') + t('scenes', '' + I.chat + '', 'סצנות') + t('blitz', '' + I.bolt + '', 'בליץ') + t('escaped', '' + I.repeat + '', 'חזרה', n > 30 ? '30+' : (n || '')) + t('album', '' + I.book + '', 'אלבום') + '</nav>';
   }
   function bindChrome() {
     const w = $('#hudWho'); if (w) w.onclick = showPlayers;
@@ -153,11 +176,11 @@
         '</span><span class="node-name">' + s.icon + ' ' + esc(s.name) + '</span>' + stars(st) + '</button>';
     }).join('');
     const bossNode = '<button class="node boss z' + (w.stages.length % 4) + (ws.bossOpen ? '' : ' locked') + (p.bosses[w.id] ? ' won' : '') + '" id="bossNode"><span class="node-mon">' +
-      Monsters.svg(boss.seed, { tier: 3, boss: true, silhouette: !ws.bossOpen }) + '</span><span class="node-name">' + (p.bosses[w.id] ? '👑 ' : ws.bossOpen ? '⚔️ ' : '🔒 ') + esc(boss.name) + '</span>' +
+      Monsters.svg(boss.seed, { tier: 3, boss: true, silhouette: !ws.bossOpen }) + '</span><span class="node-name">' + (p.bosses[w.id] ? '' + I.crown + ' ' : ws.bossOpen ? '' + I.sword + ' ' : '' + I.lock + ' ') + esc(boss.name) + '</span>' +
       '<span class="node-hint">' + (ws.bossOpen ? 'קרב הבוס!' : 'נפתח אחרי כוכב בכל שלב') + '</span></button>';
     app.innerHTML = '<div class="screen map">' + hud() +
-      '<nav class="worlds">' + state.content.worlds.map(x => '<button class="world-chip' + (x.id === w.id ? ' on' : '') + '" data-w="' + x.id + '">' + x.icon + ' ' + esc(x.name) + '</button>').join('') + '</nav>' +
-      '<div class="world-head"><h1>' + w.icon + ' ' + esc(w.name) + '</h1><p>' + esc(w.desc) + '</p><div class="world-stars">⭐ ' + ws.got + ' / ' + ws.total + '</div></div>' +
+      '<nav class="worlds">' + state.content.worlds.map(x => '<button class="world-chip' + (x.id === w.id ? ' on' : '') + '" data-w="' + x.id + '">' + esc(x.name) + '</button>').join('') + '</nav>' +
+      '<div class="world-head"><h1>' + esc(w.name) + '</h1><p>' + esc(w.desc) + '</p><div class="world-stars">' + ws.got + ' / ' + ws.total + '</div></div>' +
       dailyCard() + '<div class="path">' + nodes + bossNode + '</div>' + tabs('map') + '</div>';
     bindChrome();
     bindDaily();
@@ -174,8 +197,8 @@
   // ---------- daily mission ----------
   function dailyCard() {
     const plan = WM.dailyPlan(state.player, state.content, state.scenes, new Date());
-    const txt = { review: plan.steps[0].kind === 'review' ? ['👻', 'להחזיר מילים'] : ['⚡', 'סיבוב בליץ'], scene: ['🎬', 'סצנה אחת'], battle: ['⚔️', 'קרב אחד'] };
-    return '<div class="daily' + (plan.allDone ? ' all' : '') + '"><div class="daily-h"><b>🎯 המשימה של היום</b><span>' + (plan.allDone ? 'הושלמה! 🎁' : '3 צעדים קטנים ← תיבת אוצר') + '</span></div><div class="daily-steps">' +
+    const txt = { review: plan.steps[0].kind === 'review' ? ['' + I.repeat + '', 'להחזיר מילים'] : ['' + I.bolt + '', 'סיבוב בליץ'], scene: ['' + I.chat + '', 'סצנה אחת'], battle: ['' + I.sword + '', 'קרב אחד'] };
+    return '<div class="daily' + (plan.allDone ? ' all' : '') + '"><div class="daily-h"><b>המשימה של היום</b><span>' + (plan.allDone ? 'הושלמה!' : '3 צעדים קטנים ← תיבת אוצר') + '</span></div><div class="daily-steps">' +
       plan.steps.map(s => '<button class="dstep' + (s.done ? ' done' : '') + '" data-d="' + s.id + '"><i>' + (s.done ? '✓' : txt[s.id][0]) + '</i>' + txt[s.id][1] + '</button>').join('') + '</div></div>';
   }
   function bindDaily() {
@@ -199,10 +222,10 @@
   }
   function showChest() {
     if (!state.chest) return;
-    const icon = { fifty: '✂️ רמז', freeze: '🧊 הקפאה', heart: '❤️ לב' }[state.chest];
+    const icon = { fifty: '' + I.bulb + ' רמז', freeze: '' + I.snow + ' הקפאה', heart: '' + I.heart + ' לב' }[state.chest];
     state.chest = '';
     Sfx.win();
-    const sh = sheet('<div class="chest">🎁</div><h2>המשימה של היום הושלמה!</h2><p class="sheet-sub">בתיבה: 🪙 30 ועוד ' + icon + '. מחר מחכה משימה חדשה.</p><button class="btn big primary" id="okChest">יש!</button>');
+    const sh = sheet('<div class="chest">' + I.gift + '</div><h2>המשימה של היום הושלמה!</h2><p class="sheet-sub">בתיבה: ' + I.coin + ' 30 ועוד ' + icon + '. מחר מחכה משימה חדשה.</p><button class="btn big primary" id="okChest">יש!</button>');
     $('#okChest', sh.el).onclick = sh.close;
   }
 
@@ -216,9 +239,9 @@
     let tries = 0, over = false;
     const fin = ok => { if (over) return; over = true; Mic.stop(); done(ok); };
     function drawSelf(note) {
-      box.innerHTML = '<div class="say">' + (note ? '<div class="say-note">' + note + '</div>' : '') + '<div class="say-msg">אומרים בקול רם באנגלית, ואז בודקים</div><button class="btn big primary" id="sayShow">👀 להראות את התשובה</button></div>';
+      box.innerHTML = '<div class="say">' + (note ? '<div class="say-note">' + note + '</div>' : '') + '<div class="say-msg">אומרים בקול רם באנגלית, ואז בודקים</div><button class="btn big primary" id="sayShow">להראות את התשובה</button></div>';
       $('#sayShow', box).onclick = () => {
-        box.innerHTML = '<div class="say"><div class="say-ans">' + en(target) + ' <button class="spk-in" id="sayPlay">🔊</button></div><div class="row"><button class="btn" id="sayNo">✗ עוד לא</button><button class="btn good" id="sayYes">✓ אמרתי נכון</button></div></div>';
+        box.innerHTML = '<div class="say"><div class="say-ans">' + en(target) + ' <button class="spk-in" id="sayPlay">' + I.sound + '</button></div><div class="row"><button class="btn" id="sayNo">✗ עוד לא</button><button class="btn good" id="sayYes">✓ אמרתי נכון</button></div></div>';
         play();
         $('#sayPlay', box).onclick = play;
         $('#sayYes', box).onclick = () => fin(true);
@@ -226,7 +249,7 @@
       };
     }
     function drawMic(msg) {
-      box.innerHTML = '<div class="say"><button class="mic" id="micBtn" aria-label="מיקרופון">🎤</button><div class="say-msg" id="sayMsg">' + (msg || 'לוחצים ואומרים באנגלית') + '</div><button class="link-btn" id="noMic">בלי מיקרופון</button></div>';
+      box.innerHTML = '<div class="say"><button class="mic" id="micBtn" aria-label="מיקרופון">' + I.mic + '</button><div class="say-msg" id="sayMsg">' + (msg || 'לוחצים ואומרים באנגלית') + '</div><button class="link-btn" id="noMic">בלי מיקרופון</button></div>';
       $('#noMic', box).onclick = () => { Mic.stop(); drawSelf(); };
       $('#micBtn', box).onclick = () => {
         const btn = $('#micBtn', box);
@@ -278,7 +301,7 @@
       '<h2>' + esc(m.name) + '</h2><p class="sheet-sub">שומר על: ' + stage.icon + ' ' + esc(stage.name) + '</p>' +
       '<div class="prog"><div class="bar"><i style="width:' + Math.round(100 * pr.known / pr.total) + '%"></i></div><span>' + pr.known + ' / ' + pr.total + ' מילים ומשפטים הוחזרו</span></div>' +
       '<div class="tiers">' + [1, 2, 3].map(t => '<button class="tier-btn t' + t + (st >= t ? ' done' : '') + '" data-t="' + t + '">' + stars(t) + '<b>' + TIERS[t].label + '</b><span>' + TIERS[t].what + '</span>' + (st >= t ? '<em>✓</em>' : '') + '</button>').join('') + '</div>' +
-      '<button class="link-btn" id="study">📖 להציץ במילים לפני הקרב</button>');
+      '<button class="link-btn" id="study">להציץ במילים לפני הקרב</button>');
     $('.sheet-x', sh.el).onclick = sh.close;
     $$('.tier-btn', sh.el).forEach(b => b.onclick = () => { sh.close(); Sfx.unlock(); startBattle({ mode: 'stage', stage, tier: Number(b.dataset.t), seed: m.seed, name: m.name }); });
     $('#study', sh.el).onclick = () => { sh.close(); showStudy(stage); };
@@ -291,13 +314,13 @@
     const row = (it, sent) => {
       const s = WM.statOf(p.stats, stage.id, it.en);
       const dot = !s ? 'new' : WM.needsWork(s) ? 'weak' : 'ok';
-      return '<button class="study-row' + (sent ? ' sent' : '') + '" data-en="' + esc(it.en) + '"><i class="dot ' + dot + '"></i>' + en(it.en) + '<span class="he">' + esc(it.he) + '</span><span class="spk">🔊</span></button>';
+      return '<button class="study-row' + (sent ? ' sent' : '') + '" data-en="' + esc(it.en) + '"><i class="dot ' + dot + '"></i>' + en(it.en) + '<span class="he">' + esc(it.he) + '</span><span class="spk">' + I.sound + '</span></button>';
     };
     app.innerHTML = '<div class="screen study"><header class="subhead"><button class="back" id="back">→</button><h1>' + stage.icon + ' ' + esc(stage.name) + '</h1></header>' +
-      '<p class="hint">נוגעים בשורה כדי לשמוע. 🟢 הוחזרה · 🔴 ברחה · ⚪ חדשה</p>' +
+      '<p class="hint">נוגעים בשורה כדי לשמוע. <i class="dot ok"></i> הוחזרה · <i class="dot weak"></i> ברחה · <i class="dot"></i> חדשה</p>' +
       (stage.words.length ? '<h2>מילים</h2>' + stage.words.map(w => row(w, false)).join('') : '') +
       (stage.sentences.length ? '<h2>משפטים</h2>' + stage.sentences.map(w => row(w, true)).join('') : '') +
-      '<button class="btn big primary" id="fight">⚔️ לקרב!</button></div>';
+      '<button class="btn big primary" id="fight">לקרב!</button></div>';
     $('#back').onclick = showMap;
     $('#fight').onclick = () => { showMap(); openStage(stage); };
     $$('.study-row').forEach(b => b.onclick = () => Sfx.say(b.dataset.en));
@@ -347,14 +370,14 @@
   function drawHud() {
     const b = B.b;
     let h = '';
-    for (let i = 0; i < b.maxHearts; i++) h += '<i class="' + (i < b.hearts ? 'on' : '') + '">❤️</i>';
+    for (let i = 0; i < b.maxHearts; i++) h += '<i class="' + (i < b.hearts ? 'on' : '') + '">' + I.heart + '</i>';
     $('#hearts').innerHTML = h;
-    $('#combo').innerHTML = b.combo >= 2 ? '<b>🔥 ×' + b.combo + '</b>' : '';
+    $('#combo').innerHTML = b.combo >= 2 ? '<b>' + I.flame + ' ×' + b.combo + '</b>' : '';
     $('#hp').style.width = (100 * b.hp / b.maxHp) + '%';
     $('#hpTxt').textContent = b.hp + ' / ' + b.maxHp;
     const it = state.player.items;
     const pw = (k, icon, label) => '<button class="power" data-p="' + k + '"' + (it[k] > 0 ? '' : ' disabled') + '><span>' + icon + '</span>' + label + '<b>' + it[k] + '</b></button>';
-    $('#powers').innerHTML = pw('fifty', '✂️', 'רמז') + pw('freeze', '🧊', 'הקפאה') + pw('heart', '❤️', 'לב');
+    $('#powers').innerHTML = pw('fifty', '' + I.bulb + '', 'רמז') + pw('freeze', '' + I.snow + '', 'הקפאה') + pw('heart', '' + I.heart + '', 'לב');
     $$('.power').forEach(x => x.onclick = () => usePower(x.dataset.p));
   }
   function monAnim(cls, mood) {
@@ -388,7 +411,7 @@
     const it = q.entry.item;
     if (q.kind === 'say') {
       B.frozen = true; ch.parentNode.classList.add('frozen');
-      card.innerHTML = '<div class="q-label">🎤 קריאת קרב — אומרים באנגלית, והמכה חזקה יותר</div><div class="q-he">' + esc(q.prompt) + '</div>';
+      card.innerHTML = '<div class="q-label">קריאת קרב — אומרים באנגלית, והמכה חזקה יותר</div><div class="q-he">' + esc(q.prompt) + '</div>';
       ans.className = 'answers';
       ans.innerHTML = '<div id="sayBox"></div>';
       sayWidget($('#sayBox'), it.en, () => Sfx.say(it.en), ok => resolve(ok));
@@ -397,8 +420,8 @@
     if (q.options) {
       let body;
       if (q.kind === 'cloze') body = '<div class="q-en" dir="ltr" lang="en">' + esc(q.cloze.before) + '<span class="gap">?</span>' + esc(q.cloze.after) + '</div><div class="q-hint">' + esc(q.hint) + '</div>';
-      else if (q.kind === 'listen') body = '<button class="big-spk" id="spk">🔊</button>';
-      else if (q.promptLang === 'en') body = '<div class="q-en" dir="ltr" lang="en">' + esc(q.prompt) + ' <button class="spk-in" id="spk">🔊</button></div>';
+      else if (q.kind === 'listen') body = '<button class="big-spk" id="spk">' + I.sound + '</button>';
+      else if (q.promptLang === 'en') body = '<div class="q-en" dir="ltr" lang="en">' + esc(q.prompt) + ' <button class="spk-in" id="spk">' + I.sound + '</button></div>';
       else body = '<div class="q-he">' + esc(q.prompt) + '</div>';
       card.innerHTML = '<div class="q-label">' + LABEL[q.kind] + '</div>' + body;
       const long = q.options.some(o => o.length > 16);
@@ -497,7 +520,7 @@
     const res = WM.applyAnswer(B.b, q, true, { fast: o.fast, scale: o.scale });
     if (!o.noStat) record(entry, true, q.kind);
     if (res.crit) { Sfx.crit(); Sfx.buzz(60); } else if (o.pair) Sfx.pair(); else { Sfx.hit(); Sfx.buzz(30); }
-    floatText('-' + res.dmg + (res.crit ? ' ⚡' : ''), res.crit ? 'crit' : '');
+    floatText('-' + res.dmg + (res.crit ? '!' : ''), res.crit ? 'crit' : '');
     monAnim(res.won ? 'dead' : 'hurt', 'hurt');
     drawHud();
     return res;
@@ -529,7 +552,7 @@
     const ans = $('#answers');
     const box = document.createElement('div');
     box.className = 'reveal';
-    box.innerHTML = '<div class="reveal-t">התשובה הנכונה</div><div class="reveal-en">' + en(it.en) + ' <button class="spk-in" id="rspk">🔊</button></div><div class="reveal-he">' + esc(it.he) + '</div><button class="btn primary" id="cont">' + (done ? 'סיום' : 'הבנתי, ממשיכים ←') + '</button>';
+    box.innerHTML = '<div class="reveal-t">התשובה הנכונה</div><div class="reveal-en">' + en(it.en) + ' <button class="spk-in" id="rspk">' + I.sound + '</button></div><div class="reveal-he">' + esc(it.he) + '</div><button class="btn primary" id="cont">' + (done ? 'סיום' : 'הבנתי, ממשיכים ←') + '</button>';
     ans.appendChild(box);
     $('#powers').innerHTML = '';
     Sfx.say(it.en);
@@ -606,14 +629,14 @@
     savePlayer();
     track(T => T.setPage({ topic: 'menu' }));
     const missed = B.missed.slice(0, 8);
-    const missHtml = missed.length ? '<div class="missed"><h3>' + (b.won ? 'שווה לחזור על:' : 'המילים שהיא חטפה:') + '</h3>' + missed.map(it => '<button class="study-row" data-en="' + esc(it.en) + '">' + en(it.en) + '<span class="he">' + esc(it.he) + '</span><span class="spk">🔊</span></button>').join('') + '</div>' : '';
+    const missHtml = missed.length ? '<div class="missed"><h3>' + (b.won ? 'שווה לחזור על:' : 'המילים שהיא חטפה:') + '</h3>' + missed.map(it => '<button class="study-row" data-en="' + esc(it.en) + '">' + en(it.en) + '<span class="he">' + esc(it.he) + '</span><span class="spk">' + I.sound + '</span></button>').join('') + '</div>' : '';
     const nextTier = cfg.mode === 'stage' && b.won && cfg.tier < 3;
     app.innerHTML = '<div class="screen result ' + (b.won ? 'win' : 'lose') + '">' + (b.won ? '<div class="confetti" id="confetti"></div>' : '') +
-      '<h1>' + (b.won ? (cfg.boss ? '👑 הבוס הובס!' : 'ניצחון!') : 'המפלצת ברחה…') + '</h1>' +
+      '<h1>' + (b.won ? (cfg.boss ? 'הבוס הובס!' : 'ניצחון!') : 'המפלצת ברחה…') + '</h1>' +
       '<div class="res-mon">' + Monsters.svg(cfg.seed, { tier: cfg.tier, boss: cfg.boss, mood: b.won ? 'happy' : 'idle' }) + '</div>' +
-      '<p class="res-line">' + (b.won ? (cfg.mode === 'escaped' ? 'המילים חזרו הביתה!' : (fresh ? '✨ חדש באלבום: ' : 'שוב באלבום: ') + '<b>' + esc(cfg.name) + '</b> ' + stars(cfg.tier, cfg.tier)) : 'לא נורא — בפעם הבאה תופסים אותה.') + '</p>' +
-      '<div class="loot"><span>🪙 +' + r.coins + '</span><span>✨ +' + r.xp + ' XP</span>' + (b.bestCombo >= 3 ? '<span>🔥 רצף ' + b.bestCombo + '</span>' : '') + (r.flawless ? '<span>💎 בלי פספוס</span>' : '') + '</div>' +
-      (lvl > before ? '<div class="levelup">⬆️ עלית לרמה ' + lvl + '! מתנה: 🪙 10 ועוד ❤️</div>' : '') + missHtml +
+      '<p class="res-line">' + (b.won ? (cfg.mode === 'escaped' ? 'המילים חזרו הביתה!' : (fresh ? 'חדש באלבום: ' : 'שוב באלבום: ') + '<b>' + esc(cfg.name) + '</b> ' + stars(cfg.tier, cfg.tier)) : 'לא נורא — בפעם הבאה תופסים אותה.') + '</p>' +
+      '<div class="loot"><span>' + I.coin + ' +' + r.coins + '</span><span>+' + r.xp + ' XP</span>' + (b.bestCombo >= 3 ? '<span>' + I.flame + ' רצף ' + b.bestCombo + '</span>' : '') + (r.flawless ? '<span>בלי פספוס</span>' : '') + '</div>' +
+      (lvl > before ? '<div class="levelup">עלית לרמה ' + lvl + '! מתנה: ' + I.coin + ' 10 ועוד ' + I.heart + '</div>' : '') + missHtml +
       '<div class="res-btns">' + (nextTier ? '<button class="btn big primary" id="next">לדרגה הבאה ' + stars(cfg.tier + 1, cfg.tier + 1) + '</button>' : '') +
       '<button class="btn big' + (nextTier ? '' : ' primary') + '" id="again">' + (b.won ? 'עוד קרב' : 'שוב!') + '</button><button class="btn big" id="home">למפה</button></div></div>';
     if (b.won) { Sfx.win(); confetti(); } else Sfx.lose();
@@ -632,9 +655,9 @@
   function confetti() {
     const c = $('#confetti');
     if (!c) return;
-    const bits = ['⭐', '✨', '🎉', '💜', '🟡', '🔷', '🟢'];
+    const bits = ['#ffd84d', '#ff6b5e', '#46d9a0', '#7cc8ff', '#b9a2ff', '#ffffff'];
     let h = '';
-    for (let i = 0; i < 36; i++) h += '<i style="left:' + Math.round(Math.random() * 100) + '%;animation-delay:' + (Math.random() * 0.8).toFixed(2) + 's;animation-duration:' + (1.6 + Math.random() * 1.6).toFixed(2) + 's">' + bits[i % bits.length] + '</i>';
+    for (let i = 0; i < 40; i++) h += '<i style="left:' + Math.round(Math.random() * 100) + '%;background:' + bits[i % bits.length] + ';animation-delay:' + (Math.random() * 0.8).toFixed(2) + 's;animation-duration:' + (1.6 + Math.random() * 1.6).toFixed(2) + 's"></i>';
     c.innerHTML = h;
   }
 
@@ -644,7 +667,7 @@
     const n = st.words.length + st.sentences.length;
     if (n < 4) {
       clearTimers();
-      app.innerHTML = '<div class="screen simple">' + hud() + '<div class="center-card"><div class="res-mon">' + Monsters.svg('escaped', { tier: 1, mood: 'happy' }) + '</div><h1>👻 חזרה</h1>' +
+      app.innerHTML = '<div class="screen simple">' + hud() + '<div class="center-card"><div class="res-mon">' + Monsters.svg('escaped', { tier: 1, mood: 'happy' }) + '</div><h1>חזרה</h1>' +
         '<p>לכאן מגיעות מילים שפספסת, ומילים שהגיע הזמן לחזור עליהן — אחרי יום, 3 ימים, שבוע… ככה הן נשארות בראש. כשיש לפחות 4, יוצאים לצוד אותן.</p><p class="big-num">' + n + ' / 4</p></div>' + tabs('escaped') + '</div>';
       bindChrome();
       return;
@@ -656,7 +679,7 @@
   function showBlitzIntro() {
     clearTimers();
     const p = state.player, w = state.world;
-    app.innerHTML = '<div class="screen simple">' + hud() + '<div class="center-card"><div class="bolt">⚡</div><h1>בליץ — 60 שניות</h1>' +
+    app.innerHTML = '<div class="screen simple">' + hud() + '<div class="center-card"><div class="bolt">' + I.bolt + '</div><h1>בליץ — 60 שניות</h1>' +
       '<p>כמה מילים של ' + esc(w.name) + ' מספיקים בדקה? תשובה נכונה מגדילה את הרצף, טעות מורידה 3 שניות.</p>' +
       '<p class="big-num">שיא: ' + (Number(p.blitz[w.id]) || 0) + '</p><button class="btn big primary" id="go">יאללה!</button></div>' + tabs('blitz') + '</div>';
     bindChrome();
@@ -669,7 +692,7 @@
     const pool = WM.stagePool(stage).filter(e => !e.sent);
     Z = { stage, pool, rnd: WM.rng(Date.now() >>> 0), left: 60, score: 0, combo: 0, right: 0, wrong: 0, queue: [], lock: false, wid: w.id };
     track(T => { T.setPage({ topic: 'game-blitz', level: 'game', mode: w.id }); T.session(); });
-    app.innerHTML = '<div class="screen blitz"><header class="bhud"><button class="icon-btn" id="quit">✕</button><div class="z-score">⚡ <b id="zs">0</b></div><div id="combo" class="combo"></div></header>' +
+    app.innerHTML = '<div class="screen blitz"><header class="bhud"><button class="icon-btn" id="quit">✕</button><div class="z-score">' + I.bolt + ' <b id="zs">0</b></div><div id="combo" class="combo"></div></header>' +
       '<div class="charge big"><i id="zt" style="width:100%"></i></div><div class="z-time" id="ztxt">60</div>' +
       '<div class="qcard" id="qcard"></div><div class="answers opts" id="answers"></div></div>';
     $('#quit').onclick = () => { clearInterval(Z.ticker); showMap(); };
@@ -712,7 +735,7 @@
         later(blitzQ, 900);
       }
       $('#zs').textContent = Z.score;
-      $('#combo').innerHTML = Z.combo >= 2 ? '<b>🔥 ×' + Z.combo + '</b>' : '';
+      $('#combo').innerHTML = Z.combo >= 2 ? '<b>' + I.flame + ' ×' + Z.combo + '</b>' : '';
     });
   }
   function endBlitz() {
@@ -728,9 +751,9 @@
     daily('review');
     savePlayer();
     track(T => T.setPage({ topic: 'menu' }));
-    app.innerHTML = '<div class="screen result ' + (record ? 'win' : '') + '">' + (record ? '<div class="confetti" id="confetti"></div>' : '') + '<h1>' + (record ? '🏆 שיא חדש!' : '⚡ נגמר הזמן') + '</h1>' +
+    app.innerHTML = '<div class="screen result ' + (record ? 'win' : '') + '">' + (record ? '<div class="confetti" id="confetti"></div>' : '') + '<h1>' + (record ? 'שיא חדש!' : 'נגמר הזמן') + '</h1>' +
       '<p class="big-num huge">' + z.score + '</p><p class="res-line">' + z.right + ' נכונות · ' + z.wrong + ' טעויות · שיא: ' + Math.max(best, z.score) + '</p>' +
-      '<div class="loot"><span>🪙 +' + coins + '</span><span>✨ +' + z.right + ' XP</span></div>' +
+      '<div class="loot"><span>' + I.coin + ' +' + coins + '</span><span>+' + z.right + ' XP</span></div>' +
       '<div class="res-btns"><button class="btn big primary" id="again">עוד סיבוב</button><button class="btn big" id="home">למפה</button></div></div>';
     if (record) { Sfx.win(); confetti(); } else Sfx.coin();
     $('#again').onclick = startBlitz;
@@ -755,7 +778,7 @@
       if (!list.length) return '';
       return '<h2>' + BANDS[b] + (b === mine ? ' · הרמה שלך' : '') + '</h2>' + list.map(s => '<button class="scene-card' + (WM.sceneStars(p, s.id) ? ' won' : '') + '" data-id="' + s.id + '"><span class="scene-i">' + s.icon + '</span><span class="scene-t"><b>' + esc(s.title) + '</b><em>' + esc(s.place) + '</em></span>' + stars(WM.sceneStars(p, s.id)) + '</button>').join('');
     }).join('');
-    app.innerHTML = '<div class="screen scenes">' + hud() + '<div class="world-head"><h1>🎬 סצנות</h1><p>שיחות אמיתיות מהחיים. קודם מקשיבים, אחר כך התור שלך לדבר.</p></div>' + html + tabs('scenes') + '</div>';
+    app.innerHTML = '<div class="screen scenes">' + hud() + '<div class="world-head"><h1>סצנות</h1><p>שיחות אמיתיות מהחיים. קודם מקשיבים, אחר כך התור שלך לדבר.</p></div>' + html + tabs('scenes') + '</div>';
     bindChrome();
     $$('.scene-card').forEach(b => b.onclick = () => { Sfx.tap(); openScene(state.scenes.filter(s => s.id === b.dataset.id)[0]); });
     window.scrollTo(0, 0);
@@ -813,7 +836,7 @@
       Sfx.playFile(lineUrl(sc, l), l.en, go, 9000);
     };
     if (st.type === 'hear') {
-      act.innerHTML = '<div class="act-hint">👂 מקשיבים… נגיעה בבועה מראה את התרגום</div>';
+      act.innerHTML = '<div class="act-hint">מקשיבים… נגיעה בבועה מראה את התרגום</div>';
       speak(bubble(l, true), sceneNext);
     } else if (st.type === 'choose') {
       act.innerHTML = '<div class="act-cue"><span>התור שלך. מה אומרים?</span><b>' + esc(l.he) + '</b></div><div class="act-opts">' + st.options.map((o, i) => '<button class="opt" dir="ltr" lang="en" data-i="' + i + '">' + esc(o) + '</button>').join('') + '</div>';
@@ -865,10 +888,10 @@
     savePlayer();
     track(T => T.setPage({ topic: 'menu' }));
     SC = null;
-    app.innerHTML = '<div class="screen result win"><div class="confetti" id="confetti"></div><h1>🎬 סצנה הושלמה!</h1><p class="res-line"><b>' + esc(sc.title) + '</b> ' + stars(tier, tier) + '</p>' +
-      '<div class="loot"><span>🪙 +' + coins + '</span><span>✨ +' + xp + ' XP</span>' + (clean ? '<span>💎 בלי טעות</span>' : '') + '</div>' +
-      (lvl > before ? '<div class="levelup">⬆️ עלית לרמה ' + lvl + '! מתנה: 🪙 10 ועוד ❤️</div>' : '') +
-      '<div class="missed"><h3>כל השיחה — נגיעה כדי לשמוע שוב:</h3>' + sc.lines.map((l, i) => '<button class="study-row' + (l.w === 'B' ? ' mine' : '') + '" data-i="' + i + '">' + en(l.en) + '<span class="he">' + esc(l.he) + '</span><span class="spk">🔊</span></button>').join('') + '</div>' +
+    app.innerHTML = '<div class="screen result win"><div class="confetti" id="confetti"></div><h1>סצנה הושלמה!</h1><p class="res-line"><b>' + esc(sc.title) + '</b> ' + stars(tier, tier) + '</p>' +
+      '<div class="loot"><span>' + I.coin + ' +' + coins + '</span><span>+' + xp + ' XP</span>' + (clean ? '<span>בלי טעות</span>' : '') + '</div>' +
+      (lvl > before ? '<div class="levelup">עלית לרמה ' + lvl + '! מתנה: ' + I.coin + ' 10 ועוד ' + I.heart + '</div>' : '') +
+      '<div class="missed"><h3>כל השיחה — נגיעה כדי לשמוע שוב:</h3>' + sc.lines.map((l, i) => '<button class="study-row' + (l.w === 'B' ? ' mine' : '') + '" data-i="' + i + '">' + en(l.en) + '<span class="he">' + esc(l.he) + '</span><span class="spk">' + I.sound + '</span></button>').join('') + '</div>' +
       '<div class="res-btns">' + (tier < 3 ? '<button class="btn big primary" id="next">לשלב הבא: ' + SCENE_TIERS[tier + 1].label + ' ' + stars(tier + 1, tier + 1) + '</button>' : '') + '<button class="btn big' + (tier < 3 ? '' : ' primary') + '" id="more">עוד סצנות</button><button class="btn big" id="home">למפה</button></div></div>';
     Sfx.win(); confetti();
     $$('.study-row').forEach(x => x.onclick = () => { const l = sc.lines[Number(x.dataset.i)]; Sfx.playFile(lineUrl(sc, l), l.en); });
@@ -892,24 +915,24 @@
       }).join('');
       const b = bossOf(w), bw = !!p.bosses[w.id];
       total++; if (bw) got++;
-      return '<h2>' + w.icon + ' ' + esc(w.name) + '</h2><div class="grid">' + cells + '<div class="cell' + (bw ? '' : ' unknown') + '">' + Monsters.svg(b.seed, { tier: 3, boss: true, silhouette: !bw }) + '<b>' + (bw ? esc(b.name) : '???') + '</b><span class="stars">' + (bw ? '👑' : '') + '</span></div></div>';
+      return '<h2>' + esc(w.name) + '</h2><div class="grid">' + cells + '<div class="cell' + (bw ? '' : ' unknown') + '">' + Monsters.svg(b.seed, { tier: 3, boss: true, silhouette: !bw }) + '<b>' + (bw ? esc(b.name) : '???') + '</b><span class="stars">' + (bw ? '' + I.crown + '' : '') + '</span></div></div>';
     }).join('');
-    app.innerHTML = '<div class="screen album">' + hud() + '<div class="world-head"><h1>📖 האלבום</h1><p>כל מפלצת שמנצחים נכנסת לאלבום. דרגה גבוהה יותר — מפלצת מפותחת יותר.</p><div class="world-stars">נתפסו <span id="albumGot">' + got + '</span> / ' + total + '</div></div>' + html + tabs('album') + '</div>';
+    app.innerHTML = '<div class="screen album">' + hud() + '<div class="world-head"><h1>האלבום</h1><p>כל מפלצת שמנצחים נכנסת לאלבום. דרגה גבוהה יותר — מפלצת מפותחת יותר.</p><div class="world-stars">נתפסו <span id="albumGot">' + got + '</span> / ' + total + '</div></div>' + html + tabs('album') + '</div>';
     bindChrome();
     $$('.cell[data-sid]').forEach(b => b.onclick = () => { const f = stageById(b.dataset.sid); state.world = f.world; p.world = f.world.id; savePlayer(); showMap(); openStage(f.stage); });
     window.scrollTo(0, 0);
   }
   const SHOP_ITEMS = [
-    { k: 'fifty', icon: '✂️', name: 'רמז', what: 'מוחק תשובות שגויות, או מניח את החלק הבא במקום' },
-    { k: 'freeze', icon: '🧊', name: 'הקפאה', what: 'עוצר את השעון לשאלה אחת' },
-    { k: 'heart', icon: '❤️', name: 'לב', what: 'מחזיר לב אחד באמצע קרב' },
+    { k: 'fifty', icon: '' + I.bulb + '', name: 'רמז', what: 'מוחק תשובות שגויות, או מניח את החלק הבא במקום' },
+    { k: 'freeze', icon: '' + I.snow + '', name: 'הקפאה', what: 'עוצר את השעון לשאלה אחת' },
+    { k: 'heart', icon: '' + I.heart + '', name: 'לב', what: 'מחזיר לב אחד באמצע קרב' },
   ];
   function showShop() {
     clearTimers();
     const p = state.player;
-    app.innerHTML = '<div class="screen shop">' + hud() + '<div class="world-head"><h1>🛒 החנות</h1><p>מטבעות מרוויחים בקרבות ובבליץ.</p></div>' +
+    app.innerHTML = '<div class="screen shop">' + hud() + '<div class="world-head"><h1>החנות</h1><p>מטבעות מרוויחים בקרבות ובבליץ.</p></div>' +
       '<button class="link-btn back-link" id="shopBack">→ חזרה למפה</button>' + SHOP_ITEMS.map(it => '<div class="shop-row"><span class="shop-i">' + it.icon + '</span><div class="shop-t"><b>' + it.name + '</b><span>' + it.what + '</span><em>יש לך: ' + p.items[it.k] + '</em></div>' +
-        '<button class="btn buy" data-k="' + it.k + '"' + (p.coins >= WM.SHOP[it.k] ? '' : ' disabled') + '>🪙 ' + WM.SHOP[it.k] + '</button></div>').join('') + tabs('') + '</div>';
+        '<button class="btn buy" data-k="' + it.k + '"' + (p.coins >= WM.SHOP[it.k] ? '' : ' disabled') + '>' + I.coin + ' ' + WM.SHOP[it.k] + '</button></div>').join('') + tabs('') + '</div>';
     bindChrome();
     $('#shopBack').onclick = showMap;
     $$('.buy').forEach(b => b.onclick = () => {
@@ -922,12 +945,12 @@
   }
   function showSettings() {
     const p = state.player;
-    const sh = sheet('<button class="sheet-x" aria-label="סגירה">✕</button><h2>⚙️ הגדרות</h2>' +
-      '<button class="set-row" id="sSound"><span>🔊 צלילי משחק</span><b>' + (p.sound ? 'פועל' : 'כבוי') + '</b></button>' +
-      '<button class="set-row" id="sRelax"><span>🐢 בלי שעון</span><b>' + (p.relaxed ? 'פועל' : 'כבוי') + '</b></button>' +
+    const sh = sheet('<button class="sheet-x" aria-label="סגירה">✕</button><h2>הגדרות</h2>' +
+      '<button class="set-row" id="sSound"><span>צלילי משחק</span><b>' + (p.sound ? 'פועל' : 'כבוי') + '</b></button>' +
+      '<button class="set-row" id="sRelax"><span>בלי שעון</span><b>' + (p.relaxed ? 'פועל' : 'כבוי') + '</b></button>' +
       '<p class="sheet-sub">בלי שעון: המפלצת לא תוקפת כשהזמן נגמר, ואין מכות מהירות.</p>' +
-      '<button class="set-row" id="sMic"><span>🎤 שאלות דיבור בקרבות</span><b>' + (p.mic ? 'פועל' : 'כבוי') + '</b></button>' +
-      '<button class="set-row" id="sWho"><span>👥 להחליף שחקן</span><b>' + esc(p.name) + '</b></button>' +
+      '<button class="set-row" id="sMic"><span>שאלות דיבור בקרבות</span><b>' + (p.mic ? 'פועל' : 'כבוי') + '</b></button>' +
+      '<button class="set-row" id="sWho"><span>להחליף שחקן</span><b>' + esc(p.name) + '</b></button>' +
       '<a class="link-btn" href="../tirgul/">לאפליקציית התרגול הרגילה ←</a>');
     $('.sheet-x', sh.el).onclick = sh.close;
     $('#sSound', sh.el).onclick = () => { p.sound = !p.sound; Sfx.on = p.sound; savePlayer(); sh.close(); showSettings(); };

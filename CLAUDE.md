@@ -9,6 +9,11 @@ A fun game version of the English practice in the `tirgul` repo, for the same fa
 - Every localStorage access is guarded. Tracking must never break the game.
 - No sheet URL or keys in the repo. Store only a first name.
 
+## Look
+"Sticker" style: paper background, ink outlines (2.5px `--ink`), hard shadows, flat colour, Fredoka font (self-hosted in `fonts/`, OFL).
+No emoji in the UI — use the drawn icons in `I` (game.js). Emoji only come from content (stage and scene icons). No gradients, glass or glow.
+The world's colour comes from `--hue`.
+
 ## Files
 - `js/engine.js` — pure rules (questions, battle, stats, rewards). Tested in `tests/engine.test.js`.
 - `js/game.js` — all screens. `js/monsters.js` — SVG monsters from a seed. `js/sfx.js` — sounds and recordings.
