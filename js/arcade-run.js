@@ -231,7 +231,7 @@
     }
 
     // ----- the player -----
-    const P = { lane: 0, x: 0, y: 0, vy: 0, slide: 0, shield: 0, magnet: 0, blink: 0, dead: false, phase: 0, spin: 0 };
+    const P = { lane: 0, x: 0, y: 0, vy: 0, slide: 0, shield: ctx.has('run_shield') ? 12 : 0, magnet: 0, blink: 0, dead: false, phase: 0, spin: 0 };
     pal.position.set(0, 0, 0);
     const bubble = mesh(new T.SphereGeometry(1.05, 24, 18), new T.MeshStandardMaterial({ color: '#7cf0ff', transparent: true, opacity: 0.28, roughness: 0.1, emissive: C('#2ab8d8'), emissiveIntensity: 0.4, depthWrite: false }), 0, 0.75, 0, pal, false);
     bubble.visible = false;
@@ -354,9 +354,9 @@
             if (t.pull) { ox += (P.x - ox) * t.pull; t.y += (P.y + 0.8 - t.y) * t.pull * 0.5; t.z += (0 - t.z) * t.pull * 0.2; }
             t.m.position.set(ox, t.y + Math.sin(time * 4 + t.z) * 0.06, t.z);
             if (Math.abs(t.z) < 0.9 && Math.abs(ox - P.x) < 0.95 && Math.abs(t.y - (P.y + 0.75)) < 1.15) {
-              if (t.kind === 'star') { stars++; chain = Math.min(12, chain + 1); chainT = 0.6; window.Sfx.tone(660 * Math.pow(1.0595, chain), 0, 0.09, 'triangle', 0.07); fx.burst(t.m.position, 0xffd84d, 4, 2); }
+              if (t.kind === 'star') { stars += ctx.has('run_double') ? 2 : 1; chain = Math.min(12, chain + 1); chainT = 0.6; window.Sfx.tone(660 * Math.pow(1.0595, chain), 0, 0.09, 'triangle', 0.07); fx.burst(t.m.position, 0xffd84d, 4, 2); }
               else if (t.kind === 'shield') { P.shield = 9; window.Sfx.power(); ctx.toast('מגן!', 'good'); }
-              else { P.magnet = 8; window.Sfx.power(); ctx.toast('מגנט!', 'gold'); }
+              else { P.magnet = ctx.has('run_magnet') ? 16 : 8; window.Sfx.power(); ctx.toast('מגנט!', 'gold'); }
               drop(i); continue;
             }
           } else if (t.kind === 'gate') {

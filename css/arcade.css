@@ -64,3 +64,43 @@ body.menu #gl { height: 40vh; height: 40dvh; }
 .over .rec { display: inline-block; background: var(--lemon); border: var(--b); border-radius: 999px; padding: 2px 14px; font-weight: 700; transform: rotate(-3deg); margin-bottom: 4px; }
 .over .btn { margin-top: 10px; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; color: var(--ink); }
 @media (min-height: 760px) { .g-art { height: 108px; } }
+
+/* game sheet + upgrades */
+.up-h { display: flex; align-items: center; justify-content: space-between; margin: 18px 2px 8px; font-size: 1.1rem; }
+.ups { display: grid; gap: 9px; }
+.up { display: flex; align-items: center; gap: 10px; text-align: start; background: var(--white); border: var(--b); box-shadow: var(--sh-s); border-radius: 16px; padding: 9px 12px; }
+.up span { flex: 1; font-size: .84rem; color: var(--muted); line-height: 1.25; }
+.up b { display: block; font-size: 1rem; color: var(--ink); }
+.up small { font-weight: 700; font-size: .92rem; display: inline-flex; align-items: center; gap: 4px; background: var(--lemon); border: 2px solid var(--ink); border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+.up.have { background: var(--mint); } .up.have small { background: var(--white); }
+.up.poor small { background: var(--white); opacity: .6; }
+.up.shake { animation: wshake .3s; }
+.g-cards { grid-template-columns: 1fr 1fr; }
+
+/* on-screen buttons for the platform game */
+.g-pad { position: absolute; left: 0; right: 0; bottom: calc(18px + env(safe-area-inset-bottom)); display: flex; align-items: flex-end; gap: 12px; padding: 0 16px; direction: ltr; pointer-events: none !important; }
+.g-pad .sp { flex: 1; }
+.g-pad button { pointer-events: auto; width: 72px; height: 72px; border-radius: 22px; background: rgba(255,255,255,.88); border: var(--b); box-shadow: var(--sh); font-size: 1.5rem; display: grid; place-items: center; touch-action: none; }
+.g-pad button.down { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); background: var(--lemon); }
+.g-pad .jump { width: 86px; height: 86px; border-radius: 50%; background: rgba(255,216,77,.92); }
+.g-pad .pw { width: 64px; height: 64px; border-radius: 50%; font-size: .9rem; font-weight: 700; background: rgba(255,255,255,.7); opacity: .5; }
+.g-pad .pw.ready { background: var(--coral); opacity: 1; animation: lowpulse .8s infinite; }
+body.playing .g-hint { bottom: calc(158px + env(safe-area-inset-bottom)); }
+
+/* food game */
+.f-ticket { position: absolute; top: calc(74px + env(safe-area-inset-top)); right: 12px; width: 132px; background: #fffdf5; border: var(--b); box-shadow: var(--sh-s); border-radius: 6px 6px 14px 14px; padding: 8px 10px 10px; direction: ltr; text-align: left; transform: rotate(2deg); pointer-events: none !important; }
+.f-ticket h4 { margin: 0 0 4px; font-size: .78rem; letter-spacing: 1px; border-bottom: 2px dashed var(--ink); padding-bottom: 3px; }
+.f-ticket ol { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column-reverse; }
+.f-ticket li { font-size: .95rem; font-weight: 600; padding: 1px 4px; border-radius: 6px; color: var(--muted); }
+.f-ticket li.done { text-decoration: line-through; opacity: .5; }
+.f-ticket li.now { background: var(--lemon); color: var(--ink); font-weight: 700; box-shadow: inset 0 0 0 2px var(--ink); }
+.f-pat { height: 8px; border: 2px solid var(--ink); border-radius: 999px; margin-top: 7px; overflow: hidden; background: #fff; }
+.f-pat i { display: block; height: 100%; background: var(--mint); }
+.f-pat.low i { background: var(--coral); }
+.f-tray { position: absolute; left: 0; right: 0; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 10px; padding: 0 12px; pointer-events: none !important; }
+.f-tray button { pointer-events: auto; width: 31%; max-width: 124px; aspect-ratio: 1; background: rgba(255,253,245,.94); border: var(--b); box-shadow: var(--sh); border-radius: 20px; padding: 4px; }
+.f-tray button img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
+.f-tray button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.f-tray button.bad { background: var(--coral); animation: wshake .3s; }
+.f-tray.wait button { opacity: .35; }
+.f-drop { position: absolute; left: 50%; bottom: calc(210px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--white); border: var(--b); border-radius: 999px; padding: 6px 16px; font-weight: 700; pointer-events: none !important; }

@@ -10,9 +10,9 @@ test('a new player starts with a taste of play time; an old save gets it too', (
 });
 
 test('practice earns play time: per right answer, more for a win, never past the cap', () => {
-  assert.strictEqual(WM.playGain({ right: 8, won: true }), 8 * WM.PLAY.perRight + WM.PLAY.win);
-  assert.strictEqual(WM.playGain({ right: 3, won: false }), 3 * WM.PLAY.perRight);
-  assert.strictEqual(WM.playGain({ right: 20, rate: 3 }), 60);
+  assert.strictEqual(WM.playGain({ right: 8, won: true }), Math.round(8 * WM.PLAY.perRight + WM.PLAY.win));
+  assert.strictEqual(WM.playGain({ right: 4, won: false }), Math.round(4 * WM.PLAY.perRight));
+  assert.ok(WM.playGain({ right: 20, weight: 0.4 }) < WM.playGain({ right: 20 }));
   const p = WM.newPlayer('a', 'female');
   p.play = 0;
   assert.strictEqual(WM.earnPlay(p, 50), 50);
@@ -20,6 +20,33 @@ test('practice earns play time: per right answer, more for a win, never past the
   assert.strictEqual(WM.earnPlay(p, 99999), WM.PLAY.cap - 50);
   assert.strictEqual(p.play, WM.PLAY.cap);
   assert.strictEqual(WM.earnPlay(p, -5), 0);
+});
+
+test('the exchange rate: 15 minutes of practice pay about 15/n minutes of play', () => {
+  // 15 minutes: about 75 right answers, 7 wins and the daily chest
+  const earn = () => 7 * WM.playGain({ right: 75 / 7, won: true }) + WM.PLAY.chest;
+  WM.setRate(8);
+  assert.ok(earn() > 100 && earn() < 135, 'rate 8: ' + earn());
+  WM.setRate(4);
+  assert.ok(earn() > 200 && earn() < 270, 'rate 4: ' + earn());
+  assert.strictEqual(WM.setRate('junk').rate, 8);
+  assert.strictEqual(WM.setRate(1).rate, 2);
+  WM.setRate(8);
+});
+
+test('upgrades: bought once with coins, kept after a reload', () => {
+  const p = WM.newPlayer('a', 'female');
+  const u = WM.UPGRADES[0];
+  p.coins = u.price - 1;
+  assert.strictEqual(WM.buyUpgrade(p, u.id), 'poor');
+  p.coins = u.price + 3;
+  assert.strictEqual(WM.buyUpgrade(p, u.id), 'bought');
+  assert.strictEqual(p.coins, 3);
+  assert.strictEqual(WM.buyUpgrade(p, u.id), 'have');
+  assert.strictEqual(WM.buyUpgrade(p, 'nope'), 'none');
+  const q = WM.cleanPlayer(JSON.parse(JSON.stringify(p)), 'a', 'female');
+  assert.deepStrictEqual(q.arcade.up, { [u.id]: 1 });
+  assert.deepStrictEqual(WM.cleanPlayer({ arcade: { up: { zzz: 1 } } }, 'a', 'female').arcade.up, {});
 });
 
 test('playing spends the time and it never goes below zero', () => {

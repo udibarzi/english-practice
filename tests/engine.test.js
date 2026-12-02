@@ -194,7 +194,7 @@ test('the boss opens when every stage of the world has a star', () => {
 
 test('old iPads: no ?? or ?. in the scripts', () => {
   const fs = require('fs'), path = require('path');
-  for (const f of ['engine.js', 'monsters.js', 'sfx.js', 'game.js', 'arcade.js', 'arcade-run.js', 'arcade-hop.js']) {
+  for (const f of ['engine.js', 'monsters.js', 'sfx.js', 'game.js', 'arcade.js', 'arcade-run.js', 'arcade-hop.js', 'arcade-jump.js', 'arcade-food.js']) {
     const p = path.join(__dirname, '../js', f);
     if (!fs.existsSync(p)) continue;
     const src = fs.readFileSync(p, 'utf8').replace(/\/\/.*$/gm, '').replace(/'(?:[^'\\\n]|\\.)*'/g, "''").replace(/`(?:[^`\\]|\\.)*`/g, '``');

@@ -352,8 +352,19 @@
 
   // ---------- arcade: play time and the wardrobe ----------
   /** Seconds of arcade time. Only English practice earns them. */
-  const PLAY = { start: 90, perRight: 6, win: 20, chest: 120, gate: 5, cap: 1200, overtime: 40 };
-  function playGain(o) { return Math.max(0, Number(o.right) || 0) * (o.rate || PLAY.perRight) + (o.won ? PLAY.win : 0); }
+  const PLAY = { start: 90, rate: 8, perRight: 0, win: 0, chest: 0, gate: 0, cap: 600, overtime: 40 };
+  /**
+   * The exchange rate: about `n` minutes of practice pay one minute of play.
+   * It assumes about five right answers a minute, a win every two minutes and one chest a day.
+   */
+  function setRate(n) {
+    const r = Math.max(2, Math.min(20, Number(n) || 8));
+    PLAY.rate = r; PLAY.perRight = 9 / r; PLAY.win = 24 / r; PLAY.chest = Math.round(160 / r); PLAY.gate = Math.max(2, Math.round(24 / r));
+    return PLAY;
+  }
+  setRate(8);
+  /** o = {right, won, weight}: weight < 1 for quick-fire modes such as blitz. */
+  function playGain(o) { return Math.round(Math.max(0, Number(o.right) || 0) * PLAY.perRight * (o.weight || 1) + (o.won ? PLAY.win : 0)); }
   /** Adds play time up to the cap; returns the seconds really added. */
   function earnPlay(player, sec) {
     const have = Number(player.play) || 0;
@@ -397,6 +408,30 @@
     a[it.slot] = id;
     return 'worn';
   }
+  /** Things that change how a game plays. Bought once with coins. */
+  const UPGRADES = [
+    { id: 'run_magnet', game: 'run', price: 100, name: 'מגנט חזק', desc: 'המגנט מחזיק פי שניים זמן' },
+    { id: 'run_shield', game: 'run', price: 120, name: 'מגן בהתחלה', desc: 'כל ריצה מתחילה עם מגן' },
+    { id: 'run_double', game: 'run', price: 200, name: 'כוכבים כפולים', desc: 'כל כוכב שווה פי שניים' },
+    { id: 'hop_wide', game: 'hop', price: 90, name: 'במות רחבות', desc: 'כל הבמות קצת יותר גדולות' },
+    { id: 'hop_net', game: 'hop', price: 120, name: 'רשת ביטחון', desc: 'פספוס אחד בכל משחק לא נחשב' },
+    { id: 'jump_double', game: 'jump', price: 100, name: 'קפיצה כפולה', desc: 'עוד קפיצה באוויר' },
+    { id: 'jump_giant', game: 'jump', price: 160, name: 'ענק', desc: 'כפתור שהופך אותך לענק שמרסק הכול' },
+    { id: 'jump_zone', game: 'jump', price: 220, name: 'שער תלת־ממד', desc: 'שערים סודיים לגשר קשת בתלת־ממד' },
+    { id: 'food_steady', game: 'food', price: 90, name: 'יד יציבה', desc: 'המרכיב זז לאט יותר' },
+    { id: 'food_pancake', game: 'food', price: 150, name: 'מגדל פנקייקים', desc: 'הזמנות חדשות: פנקייקים עם תוספות' },
+    { id: 'food_gold', game: 'food', price: 200, name: 'צלחת זהב', desc: 'כל מנה שווה פי שניים נקודות' },
+  ];
+  function upgradeItem(id) { for (const it of UPGRADES) if (it.id === id) return it; return null; }
+  /** → 'bought' | 'have' | 'poor' | 'none' */
+  function buyUpgrade(player, id) {
+    const it = upgradeItem(id), a = player.arcade;
+    if (!it) return 'none';
+    if (a.up[id]) return 'have';
+    if (player.coins < it.price) return 'poor';
+    player.coins -= it.price; a.up[id] = 1;
+    return 'bought';
+  }
   function reviveCost(n) { return 15 + 15 * (Number(n) || 0); }
   /** A mini question for the games: a Hebrew word and three short English options. */
   function wordGate(world, rnd) {
@@ -433,7 +468,7 @@
       items: { fifty: 1, freeze: 1, heart: 1 }, stages: {}, bosses: {}, stats: {}, blitz: {},
       streak: { last: '', n: 0 }, world: '', sound: true, relaxed: false, mic: true,
       scenes: {}, daily: { day: '', done: {}, claimed: false },
-      play: PLAY.start, arcade: { skin: 'mint', hat: '', trail: '', owned: {}, best: {} },
+      play: PLAY.start, arcade: { skin: 'mint', hat: '', trail: '', owned: {}, best: {}, up: {} },
     };
   }
   /** Anything read from storage → a whole player; junk becomes defaults. */
@@ -461,6 +496,8 @@
         if (it && it.slot === slot && (it.price === 0 || owned[it.id])) p.arcade[slot] = it.id;
       }
       for (const k of Object.keys(owned)) if (wardrobeItem(k) && owned[k]) p.arcade.owned[k] = 1;
+      const up = obj(a.up) || {};
+      for (const k of Object.keys(up)) if (upgradeItem(k) && up[k]) p.arcade.up[k] = 1;
       const best = obj(a.best) || {};
       for (const k of Object.keys(best)) if (Number(best[k]) > 0) p.arcade.best[k] = Math.floor(Number(best[k]));
     }
@@ -597,7 +634,7 @@
     pickEntries, kindsFor, canDo, buildQuestion, buildPairs, checkTiles, clozeText, damage, createBattle,
     nextQuestion, applyAnswer, rewards, levelInfo, dayKey, bumpStreak, newPlayer, cleanPlayer, stageStars,
     worldStars, escapedStage, SHOP, TIME, isDue, speechMatch, sceneBand, sceneScript, sceneStars, dailyPlan, markDaily,
-    PLAY, playGain, earnPlay, spendPlay, WARDROBE, wardrobeItem, wear, reviveCost, wordGate,
+    PLAY, setRate, UPGRADES, upgradeItem, buyUpgrade, playGain, earnPlay, spendPlay, WARDROBE, wardrobeItem, wear, reviveCost, wordGate,
   };
   if (typeof window !== 'undefined') window.WM = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

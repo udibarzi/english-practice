@@ -47,3 +47,11 @@ Added 2026-12-02 at the parent's request: practice pays for real games.
 - Arcade time is tracked under topic `menu`, so it never counts toward the practice goal.
 - Tests: `tests/arcade.test.js`, and `NODE_PATH=<playwright dir> node tests/arcade.e2e.js` (needs WebGL; uses SwiftShader flags).
 - Both games are original designs in a known genre. Do not copy a specific existing game's name, characters, art or levels.
+
+### Arcade, second round (2026-12-02)
+
+- **Exchange rate.** `WM.setRate(n)`: about `n` minutes of practice pay one minute of play. Default 8, which is the parent's request: 15 minutes of practice ≈ 2 minutes of play. The parent changes it per device by opening `index.html#rate=N` once (stored in `wm_rate`, 2–20). A test checks the 15-minute sum. The numbers in the first arcade section above (6 s per answer and so on) are the old rate.
+- **Upgrades.** `WM.UPGRADES` / `WM.buyUpgrade`, kept in `player.arcade.up`. They change how a game plays; a game reads them with `ctx.has(id)`. Tapping a game card opens a sheet with "play" and that game's upgrades. The wardrobe stays cosmetic.
+- **Four games now.** `arcade-jump.js`: side-scrolling platform game on a column grid, on-screen buttons (`def.pad`, the shell calls `game.key(name, down)`), upgrades: double jump, giant button, gates to a 3D rainbow bridge where the camera swings behind the character. `arcade-food.js`: build the dish on an English order ticket; pick the ingredient by reading the word, then drop it on the stack. It is the "realistic" one: PMREM environment map, ACES tone mapping, detailed ingredient models. No bacon and no cheese on the burger, on purpose.
+- **Colours.** `THREE.ColorManagement.legacyMode = false` is set in `arcade.js`, so hex colours look on screen as written. Without it everything is pale.
+- The shell resets tone mapping when a game starts and when the menu opens; a game that changes renderer settings must not rely on them staying.

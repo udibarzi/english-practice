@@ -37,18 +37,22 @@ const ok = (c, msg) => { n++; if (!c) { failed++; console.log('✖ ' + msg); } e
   };
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('wm_player__נועה')));
   // game time without waiting: step the game by hand, with or without the bot
-  const sim = (seconds, bot) => page.evaluate(o => {
+  const sim = (seconds, bot, revive) => page.evaluate(o => {
     const run = Arcade.run, g = run.game;
-    let gates = 0;
+    let gates = 0, deaths = 0;
     const before = Arcade.player.play;
-    for (let i = 0; i < o.seconds * 30 && !run.over; i++) { if (o.bot) g.bot(); g.update(1 / 30); }
+    for (let i = 0; i < o.seconds * 30; i++) {
+      if (run.over) { if (!o.revive) break; run.over = false; g.revive(); deaths++; }
+      if (o.bot) g.bot(); g.update(1 / 30);
+    }
     if (Arcade.player.play > before) gates = Math.round((Arcade.player.play - before) / WM.PLAY.gate);
-    return { score: g.score(), over: run.over, gates };
-  }, { seconds, bot });
+    return { score: g.score(), over: run.over, gates, deaths };
+  }, { seconds, bot, revive: !!revive });
+  const start = async id => { await page.click('.g-card[data-g="' + id + '"]'); await page.click('#gsPlay'); };
 
   // --- no play time ---
   await seed({ play: 0, coins: 10 });
-  ok(await page.locator('.g-card:disabled').count() === 2 && await page.locator('.bank.empty').count() === 1, 'with no play time the games are closed');
+  ok(await page.locator('.g-card:disabled').count() === 4 && await page.locator('.bank.empty').count() === 1, 'with no play time the games are closed');
   ok(await page.locator('a.earn[href="index.html"]').count() === 1, 'and the way to get time is to practise');
   await shot('arc-empty');
 
@@ -70,7 +74,18 @@ const ok = (c, msg) => { n++; if (!c) { failed++; console.log('✖ ' + msg); } e
   await shot('arc-menu');
 
   // --- runner ---
+  // --- upgrades ---
   await page.click('.g-card[data-g="run"]');
+  ok(await page.locator('.up').count() === 3, 'a game opens with its upgrades');
+  await page.click('.up[data-u="run_double"]');
+  ok((await saved()).coins === 60, 'an upgrade that costs too much is not sold');
+  await page.evaluate(() => { Arcade.player.coins = 180; });
+  await page.click('.up[data-u="run_shield"]');
+  sv = await saved();
+  ok(sv.coins === 60 && sv.arcade.up.run_shield === 1 && await page.locator('.up.have').count() === 1, 'buying an upgrade costs coins and keeps it');
+  await shot('arc-upgrades');
+  await page.click('#gsPlay');
+  ok(await page.locator('#gBuffs span').count() === 1, 'the bought shield is on at the start of the run');
   await page.waitForTimeout(2000);
   let play = await page.evaluate(() => Arcade.player.play);
   ok(play < 99 && play > 96.5, 'the clock runs while playing (' + play.toFixed(1) + ')');
@@ -104,7 +119,7 @@ const ok = (c, msg) => { n++; if (!c) { failed++; console.log('✖ ' + msg); } e
 
   // --- hop ---
   await seed({ play: 200, coins: 50, arcade: { skin: 'mint', hat: '', trail: 'rainbow', owned: { rainbow: 1 }, best: {} } });
-  await page.click('.g-card[data-g="hop"]');
+  await start('hop');
   await page.waitForTimeout(600);
   r = await sim(120, true);
   ok(r.score > 150 && !r.over, 'hop: the bot lands 120 game seconds of pads (score ' + r.score + ')');
@@ -120,6 +135,44 @@ const ok = (c, msg) => { n++; if (!c) { failed++; console.log('✖ ' + msg); } e
   ok(!r.over, 'hop: after a revive the run goes on');
   await page.mouse.move(200, 500); await page.mouse.down(); await page.mouse.move(120, 500, { steps: 4 }); await page.mouse.up();
   ok(true, 'dragging does not throw');
+
+  // --- platform game, with every upgrade so all its code runs ---
+  await seed({ play: 300, coins: 50, arcade: { skin: 'pink', hat: 'crown', trail: 'spark', owned: { pink: 1, crown: 1, spark: 1 }, best: {}, up: { jump_double: 1, jump_giant: 1, jump_zone: 1 } } });
+  await start('jump');
+  ok(await page.locator('.g-pad button').count() === 4, 'jump: buttons for left, right, giant and jump');
+  await page.waitForTimeout(500);
+  r = await sim(150, true, true);
+  ok(r.score > 500, 'jump: the bot gets far in 150 game seconds (score ' + r.score + ', ' + r.deaths + ' falls)');
+  await page.waitForTimeout(300);
+  await shot('arc-jump');
+  const x0 = await page.evaluate(() => Arcade.run.game.score());
+  await page.dispatchEvent('.g-pad button[data-k="right"]', 'pointerdown');
+  await page.waitForTimeout(700);
+  await page.dispatchEvent('.g-pad button[data-k="right"]', 'pointerup');
+  ok(true, 'jump: the on-screen buttons take presses (score ' + x0 + ')');
+  await seed({ play: 300, coins: 0 });
+  await start('jump');
+  ok(await page.locator('.g-pad button').count() === 3, 'jump: no giant button without the upgrade');
+  r = await sim(60, true, true);
+  ok(r.score > 150, 'jump: playable with no upgrades (score ' + r.score + ', ' + r.deaths + ' falls)');
+
+  // --- food game ---
+  await seed({ play: 300, coins: 50, arcade: { skin: 'mint', hat: '', trail: '', owned: {}, best: {}, up: { food_pancake: 1, food_gold: 1, food_steady: 1 } } });
+  await start('food');
+  ok(await page.locator('.f-tray button img').count() === 3 && await page.locator('.f-ticket li').count() >= 3, 'food: an English order ticket and three ingredients to pick from');
+  const want = await page.textContent('.f-ticket li.now');
+  const wrong = await page.evaluate(w => { const b = Array.prototype.filter.call(document.querySelectorAll('.f-tray button'), x => x.dataset.w !== w)[0]; b.click(); return b.dataset.w; }, want);
+  ok(await page.locator('.g-toast.bad').count() === 1 && wrong !== want, 'food: a wrong ingredient is refused and its meaning is shown');
+  await page.click('.f-tray button[data-w="' + want + '"]');
+  await page.waitForTimeout(300);
+  await shot('arc-food-swing');
+  r = await sim(150, true);
+  ok(r.score > 600 && !r.over, 'food: the bot serves orders for 150 game seconds (score ' + r.score + ')');
+  await page.waitForTimeout(300);
+  await shot('arc-food');
+  r = await sim(200, false);
+  ok(r.over, 'food: customers who wait too long end the game');
+  await page.waitForSelector('.over');
 
   ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
   await browser.close(); server.close();

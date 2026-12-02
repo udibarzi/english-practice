@@ -50,7 +50,7 @@
   };
 
   const mmss = sec => { const t = Math.max(0, Math.floor(sec)); return Math.floor(t / 60) + ':' + (t % 60 < 10 ? '0' : '') + (t % 60); };
-  const ARCADE = 'arcade.html?v=4';
+  const ARCADE = 'arcade.html?v=5';
   /** Practice pays in play time for the arcade. Returns the loot chip, or ''. */
   function payPlay(o) {
     const got = WM.earnPlay(state.player, WM.playGain(o));
@@ -764,7 +764,7 @@
     const coins = Math.floor(z.score / 25);
     p.coins += coins; p.xp += z.right;
     p.streak = WM.bumpStreak(p.streak, new Date());
-    const playLoot = payPlay({ right: z.right, rate: 3 });
+    const playLoot = payPlay({ right: z.right, weight: 0.4 });
     daily('review');
     savePlayer();
     track(T => T.setPage({ topic: 'menu' }));
@@ -978,7 +978,14 @@
   }
 
   // ---------- boot ----------
+  /** The parent's link index.html#rate=N sets how many minutes of practice pay one minute of play. */
+  function readRate() {
+    const m = /[#&]rate=(\d+)/.exec(window.location.hash || '');
+    if (m) { store.set('wm_rate', m[1]); try { window.history.replaceState(null, '', window.location.pathname); } catch (e) { /* ignore */ } }
+    WM.setRate(store.get('wm_rate'));
+  }
   function boot() {
+    readRate();
     try { if (Tracker) Tracker.attach(); } catch (e) { /* tracking is optional */ }
     document.addEventListener('pointerdown', Sfx.unlock, { once: true });
     setInterval(tick, 100);

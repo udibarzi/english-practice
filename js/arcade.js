@@ -31,9 +31,15 @@
     back: ic('<path d="M9 5l7 7-7 7"/>'),
     pause: ic('<path d="M8 5v14M16 5v14"/>'),
     heart: ic('<path d="M12 20.5s-8-4.8-8-10.6a4.5 4.5 0 018-2.8 4.5 4.5 0 018 2.8c0 5.8-8 10.6-8 10.6z" fill="#ff6b5e"/>'),
+    left: ic('<path d="M15 5l-7 7 7 7"/>'),
+    right: ic('<path d="M9 5l7 7-7 7"/>'),
+    up: ic('<path d="M5 14l7-7 7 7"/>'),
+    x: ic('<path d="M6 6l12 12M18 6L6 18"/>'),
     book: ic('<path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5v13"/>'),
   };
 
+  // colours are written as they should look on screen; three.js converts them for lighting
+  if (T.ColorManagement) T.ColorManagement.legacyMode = false;
   const A = window.Arcade = {
     games: window.ArcadeGames || {}, player: null, world: null, mode: 'boot', run: null, T,
     quality: 1, shadows: true, tab: 'skin',
@@ -411,11 +417,13 @@
     run: '<svg viewBox="0 0 200 100" preserveAspectRatio="xMidYMid slice"><rect width="200" height="100" fill="#8fdcff"/><circle cx="150" cy="30" r="18" fill="#fff2a8" stroke="#17141f" stroke-width="2.5"/><path d="M60 100L92 44h16l32 56z" fill="#fff7fb" stroke="#17141f" stroke-width="2.5"/><path d="M100 50v10M100 68v12M100 88v12" stroke="#ff8fc7" stroke-width="3"/><path d="M36 62l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z" fill="#ffd84d" stroke="#17141f" stroke-width="2.5" stroke-linejoin="round"/><rect x="118" y="62" width="20" height="20" rx="4" fill="#ff6b5e" stroke="#17141f" stroke-width="2.5"/><circle cx="100" cy="82" r="11" fill="#46d9a0" stroke="#17141f" stroke-width="2.5"/></svg>',
     hop: '<svg viewBox="0 0 200 100" preserveAspectRatio="xMidYMid slice"><rect width="200" height="100" fill="#2a1a6e"/><circle cx="160" cy="24" r="13" fill="#fff6c9" stroke="#17141f" stroke-width="2.5"/><g fill="#fff"><circle cx="20" cy="16" r="1.6"/><circle cx="62" cy="30" r="1.3"/><circle cx="110" cy="12" r="1.6"/><circle cx="186" cy="56" r="1.3"/><circle cx="36" cy="50" r="1.2"/></g><ellipse cx="50" cy="86" rx="30" ry="8" fill="#ff8fc7" stroke="#17141f" stroke-width="2.5"/><ellipse cx="112" cy="66" rx="22" ry="6" fill="#7cc8ff" stroke="#17141f" stroke-width="2.5"/><ellipse cx="158" cy="50" rx="15" ry="4.5" fill="#ffd84d" stroke="#17141f" stroke-width="2.5"/><path d="M50 74Q80 10 112 58" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="3 6" stroke-linecap="round"/><circle cx="84" cy="34" r="11" fill="#46d9a0" stroke="#17141f" stroke-width="2.5"/></svg>',
   };
+  ART.jump = '<svg viewBox="0 0 200 100" preserveAspectRatio="xMidYMid slice"><rect width="200" height="100" fill="#9fe3ff"/><ellipse cx="40" cy="100" rx="60" ry="34" fill="#8fe3b0" stroke="#17141f" stroke-width="2.5"/><rect x="0" y="78" width="78" height="24" fill="#ffb86b" stroke="#17141f" stroke-width="2.5"/><rect x="0" y="72" width="78" height="9" fill="#5fd08c" stroke="#17141f" stroke-width="2.5"/><rect x="112" y="62" width="90" height="40" fill="#ffb86b" stroke="#17141f" stroke-width="2.5"/><rect x="112" y="56" width="90" height="9" fill="#5fd08c" stroke="#17141f" stroke-width="2.5"/><rect x="92" y="24" width="20" height="20" rx="3" fill="#ffd84d" stroke="#17141f" stroke-width="2.5"/><path d="M98 34h8M102 30v8" stroke="#17141f" stroke-width="2.5"/><path d="M52 66Q84 0 126 46" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="3 6" stroke-linecap="round"/><circle cx="88" cy="26" r="0" /><circle cx="150" cy="45" r="10" fill="#19c8b9" stroke="#17141f" stroke-width="2.5"/><circle cx="52" cy="62" r="11" fill="#46d9a0" stroke="#17141f" stroke-width="2.5"/></svg>';
+  ART.food = '<svg viewBox="0 0 200 100" preserveAspectRatio="xMidYMid slice"><rect width="200" height="100" fill="#ffe9c9"/><ellipse cx="100" cy="88" rx="62" ry="9" fill="#fff" stroke="#17141f" stroke-width="2.5"/><path d="M62 82h76a6 6 0 000-12H62a6 6 0 000 12z" fill="#e8a04a" stroke="#17141f" stroke-width="2.5"/><rect x="58" y="60" width="84" height="11" rx="5.5" fill="#7a4a2a" stroke="#17141f" stroke-width="2.5"/><path d="M56 60q8-8 15 0t15 0 15 0 15 0 15 0 15 0" fill="none" stroke="#3fae5a" stroke-width="5" stroke-linecap="round"/><rect x="64" y="46" width="72" height="8" rx="4" fill="#ff5a4a" stroke="#17141f" stroke-width="2.5"/><path d="M62 46a38 30 0 0176 0z" fill="#f0b25a" stroke="#17141f" stroke-width="2.5"/><g fill="#fff6d8"><ellipse cx="88" cy="30" rx="3" ry="1.6"/><ellipse cx="104" cy="25" rx="3" ry="1.6"/><ellipse cx="116" cy="34" rx="3" ry="1.6"/></g></svg>';
   let lob = null;
   function showMenu() {
     A.mode = 'menu'; A.run = null;
     document.body.className = 'arcade menu';
-    if (renderer) { if (!lob) lob = lobby(); else lob.dress(); current = lob; fit(); }
+    if (renderer) { renderer.toneMapping = T.NoToneMapping; renderer.toneMappingExposure = 1; if (!lob) lob = lobby(); else lob.dress(); current = lob; fit(); }
     drawMenu();
   }
   function drawMenu() {
@@ -436,14 +444,14 @@
     ui.innerHTML = '<div class="arc-top"><a class="chip" href="index.html" id="toMap">' + I.back + ' לתרגול</a><span class="sp"></span><span class="chip">' + I.coin + ' <span id="mCoins">' + p.coins + '</span></span></div>' +
       '<div class="arc-panel">' +
       '<div class="bank' + (has ? '' : ' empty') + '">' + I.clock + '<div><div class="big" id="mTime">' + mmss(p.play) + '</div></div><p>' +
-      (has ? '<b>זמן משחק</b><br>כל תשובה נכונה באנגלית מוסיפה ' + WM.PLAY.perRight + ' שניות.' : '<b>נגמר זמן המשחק</b><br>קרב אחד באנגלית ממלא בערך דקה.') + '</p></div>' +
+      (has ? '<b>זמן משחק</b><br>בערך ' + WM.PLAY.rate + ' דקות תרגול באנגלית = דקת משחק.' : '<b>נגמר זמן המשחק</b><br>בערך ' + WM.PLAY.rate + ' דקות תרגול באנגלית = דקת משחק.') + '</p></div>' +
       (has ? '' : '<a class="btn big earn" href="index.html">' + I.book + ' לתרגל ולהרוויח זמן</a>') +
       (renderer ? '' : '<p class="sheet-sub">המכשיר הזה לא מצליח להציג משחקי תלת־ממד.</p>') +
       '<h2 class="arc-h">משחקים</h2><div class="g-cards">' + cards + '</div>' +
       '<h2 class="arc-h">הארון</h2><div class="w-tabs">' + slots.map(s => '<button class="w-tab' + (A.tab === s[0] ? ' on' : '') + '" data-t="' + s[0] + '">' + s[1] + '</button>').join('') + '</div>' +
       '<div class="w-grid">' + items + '</div><p class="sheet-sub" style="margin-top:14px">מטבעות מרוויחים רק בתרגול אנגלית.</p></div>';
     $('.arc-panel').scrollTop = keep;
-    $$('.g-card').forEach(b => b.onclick = () => { Sfx.unlock(); Sfx.tap(); startGame(b.dataset.g); });
+    $$('.g-card').forEach(b => b.onclick = () => { Sfx.unlock(); Sfx.tap(); gameSheet(b.dataset.g); });
     $$('.w-tab').forEach(b => b.onclick = () => { Sfx.tap(); A.tab = b.dataset.t; drawMenu(); });
     $$('.w-item').forEach(b => b.onclick = () => {
       Sfx.unlock();
@@ -453,6 +461,28 @@
       save();
       if (lob) lob.dress();
       drawMenu();
+    });
+  }
+
+  /** Before a game: play, and the upgrades that change how it plays. */
+  function gameSheet(id) {
+    const def = A.games[id], p = A.player;
+    const ups = WM.UPGRADES.filter(u => u.game === id);
+    const el = sheet('<button class="sheet-x" aria-label="סגירה">' + I.x + '</button><h2>' + def.title + '</h2><p class="sheet-sub">' + def.desc + (p.arcade.best[id] ? ' · שיא ' + p.arcade.best[id] : '') + '</p>' +
+      '<button class="btn big primary" id="gsPlay">שחקו · ' + mmss(p.play) + '</button>' +
+      '<h3 class="up-h">שדרוגים <span class="chip">' + I.coin + ' ' + p.coins + '</span></h3><div class="ups">' + ups.map(u => {
+        const have = p.arcade.up[u.id];
+        return '<button class="up' + (have ? ' have' : (p.coins < u.price ? ' poor' : '')) + '" data-u="' + u.id + '"><span><b>' + u.name + '</b>' + u.desc + '</span><small>' + (have ? 'שלי' : I.coin + ' ' + u.price) + '</small></button>';
+      }).join('') + '</div>');
+    const close = () => { if (el.parentNode) el.parentNode.removeChild(el); };
+    $('.sheet-x', el).onclick = close;
+    el.onclick = e => { if (e.target === el) close(); };
+    $('#gsPlay', el).onclick = () => { close(); startGame(id); };
+    $$('.up', el).forEach(b => b.onclick = () => {
+      const res = WM.buyUpgrade(p, b.dataset.u);
+      if (res === 'poor') { Sfx.wrong(); b.classList.add('shake'); setTimeout(() => b.classList.remove('shake'), 320); return; }
+      if (res !== 'bought') return;
+      Sfx.power(); save(); close(); drawMenu(); gameSheet(id);
     });
   }
 
@@ -477,6 +507,7 @@
     if (!def || !renderer || p.play <= 0) return;
     A.mode = 'game';
     document.body.className = 'arcade playing';
+    renderer.toneMapping = T.NoToneMapping; renderer.toneMappingExposure = 1;
     const scene = new T.Scene();
     const camera = new T.PerspectiveCamera(60, 1, 0.1, 400);
     const pal = A.buildPal(p.arcade);
@@ -489,11 +520,31 @@
       '<span class="chip play" id="gTime">' + I.clockW + ' <span id="gT">' + mmss(p.play) + '</span></span><button class="icon-btn" id="gPause" aria-label="הפסקה">' + I.pause + '</button></div>' +
       '<div class="g-buffs" id="gBuffs"></div><div class="g-hint" id="gHint">' + def.hint + '</div>';
     setTimeout(() => { const h = $('#gHint'); if (h) h.style.opacity = '0'; }, 4200);
+    const has = uid => !!p.arcade.up[uid];
+    if (def.pad) {
+      const extra = def.padExtra ? def.padExtra(has) : '';
+      const pad = document.createElement('div');
+      pad.className = 'g-pad';
+      pad.innerHTML = '<button data-k="left" aria-label="שמאלה">' + I.left + '</button><button data-k="right" aria-label="ימינה">' + I.right + '</button><span class="sp"></span>' +
+        (extra ? '<button data-k="power" class="pw" id="gPower">' + extra + '</button>' : '') + '<button data-k="jump" class="jump" aria-label="קפיצה">' + I.up + '</button>';
+      ui.appendChild(pad);
+      $$('button', pad).forEach(b => {
+        const k = b.dataset.k;
+        const set = down => e => { e.preventDefault(); Sfx.unlock(); b.classList.toggle('down', down); if (run.game && run.game.key && !run.paused && !run.ended) run.game.key(k, down); };
+        b.addEventListener('pointerdown', set(true));
+        b.addEventListener('pointerup', set(false));
+        b.addEventListener('pointercancel', set(false));
+        b.addEventListener('pointerleave', set(false));
+        b.addEventListener('contextmenu', e => e.preventDefault());
+      });
+    }
     $('#gPause').onclick = () => pause();
     const elScore = $('#gScore'), elT = $('#gT'), elChip = $('#gTime'), elBuffs = $('#gBuffs');
     let ask = null, lastScore = -1, lastBuffs = '';
     const ctx = {
-      T, A, scene, camera, pal, fx, rnd, look: p.arcade, shadows: A.shadows,
+      T, A, scene, camera, pal, fx, rnd, look: p.arcade, shadows: A.shadows, has, ui, renderer, I,
+      power(ready) { const b = $('#gPower'); if (b) b.classList.toggle('ready', !!ready); },
+      say(en) { try { Sfx.say(en); } catch (e) { /* no voice */ } },
       score(n) { if (n !== lastScore) { lastScore = n; elScore.textContent = n; } },
       buffs(html) { if (html !== lastBuffs) { lastBuffs = html; elBuffs.innerHTML = html; } },
       toast,
@@ -521,7 +572,7 @@
           Sfx.wrong();
         }
       },
-      over() { if (!run.over) { run.over = true; setTimeout(() => gameOver('crash'), 650); } },
+      over() { if (!run.over) { run.over = true; setTimeout(() => { if (run.over) gameOver('crash'); }, 650); } },
     };
     const game = run.game = def.create(ctx);
     current = {
@@ -625,11 +676,17 @@
     window.addEventListener('keydown', e => {
       const g = game();
       if (!g) return;
-      const k = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', ' ': 'up' }[e.key];
+      const k = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', ' ': 'up', g: 'power' }[e.key];
       if (!k) return;
       e.preventDefault();
       if (g.swipe) g.swipe(k);
       if (g.drag && (k === 'left' || k === 'right')) g.drag(k === 'left' ? -0.09 : 0.09);
+      if (g.key && !e.repeat) g.key(k === 'up' ? 'jump' : k, true);
+    });
+    window.addEventListener('keyup', e => {
+      const g = game();
+      const k = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'jump', ' ': 'jump', g: 'power' }[e.key];
+      if (g && g.key && k) g.key(k, false);
     });
     document.addEventListener('visibilitychange', () => { if (document.hidden) { if (A.mode === 'game') pause(); else save(); } });
     window.addEventListener('pagehide', () => { if (A.mode === 'game' && A.run && !A.run.ended) save(); });
@@ -642,6 +699,7 @@
     const p = A.player = loadPlayer();
     if (!p) { window.location.replace('index.html'); return; }
     Sfx.on = p.sound;
+    WM.setRate(store.get('wm_rate'));
     try {
       if (Tracker) {
         Tracker.attach();

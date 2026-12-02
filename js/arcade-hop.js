@@ -87,6 +87,7 @@
       const from = prev ? (prev.gate ? 0 : prev.x) : 0;
       p.x = Math.max(-SPAN, Math.min(SPAN, from + (rnd() * 2 - 1) * reach));
       if (i > 18 && rnd() < Math.min(0.4, (i - 18) * 0.008)) p.move = { amp: 0.8 + rnd() * 1.1, w: 1.2 + rnd() * 1.3, ph: rnd() * 6.28, base: Math.max(-2.4, Math.min(2.4, p.x)) };
+      if (ctx.has('hop_wide')) p.r *= 1.18;
       const g = padMesh(p.x, p.r, color);
       g.position.z = z;
       scene.add(g); p.parts.push(g);
@@ -115,7 +116,7 @@
     }
 
     // state
-    const S = { idx: 0, t: 0, x: 0, tx: 0, falling: false, fallT: 0, y: 0, score: 0, combo: 0, note: 0, time: 0, asked: null, trailT: 0, started: false, wait: 0 };
+    const S = { idx: 0, t: 0, x: 0, tx: 0, falling: false, fallT: 0, y: 0, score: 0, combo: 0, note: 0, time: 0, asked: null, trailT: 0, started: false, wait: 0, net: ctx.has('hop_net') };
     const H = 2.9;
     function dur() { return Math.max(0.43, 0.68 - S.idx * 0.0016); }
     function resize(aspect) { camera.fov = aspect < 0.8 ? 72 : (aspect < 1.3 ? 62 : 52); }
@@ -133,6 +134,11 @@
           if (Math.abs(S.x - x) <= r + 0.3) { ok = true; cx = x; part = p.parts[k]; p.landed = k; }
         }
       } else ok = Math.abs(S.x - cx) <= r + 0.28;
+      if (!ok && S.net) {
+        S.net = false; ok = true; S.x = S.tx = cx;
+        ctx.toast('רשת ביטחון!', 'good'); window.Sfx.power();
+        fx.burst({ x: cx, y: 0.3, z: p.z }, 0x5ce1ff, 20, 5);
+      }
       if (!ok) { S.falling = true; S.fallT = 0; window.Sfx.tone(300, 0, 0.5, 'sine', 0.1, 60); return; }
       const perfect = Math.abs(S.x - cx) < r * 0.34;
       S.combo = perfect ? S.combo + 1 : 0;
