@@ -96,6 +96,8 @@ const ok = (c, msg) => { n++; if (!c) { failed++; console.log('✖ ' + msg); } e
   ok(await page.locator('.result.win').count() === 1, 'answering right wins the battle (kinds: ' + k1.join(', ') + ')');
   await shot('05-win');
   ok((await page.evaluate(() => WMGame.state.player.stages['ladder-a1-01'].stars)) === 1, 'easy win gives one star');
+  ok((await page.evaluate(() => WMGame.state.player.play > WM.PLAY.start + 30)) && await page.locator('.loot .play-loot').count() === 1, 'a won battle pays play time for the arcade');
+  ok(await page.locator('.play-btn[href^="arcade.html"]').count() === 1 && await page.locator('.tab[data-tab="arcade"]').count() === 0, 'the result offers to go and play');
   await page.click('#next');
   await page.waitForSelector('#qcard .q-label');
   const k2 = await playOut(true);

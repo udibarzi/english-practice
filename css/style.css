@@ -239,3 +239,10 @@ b, h1, h2, h3 { font-weight: 700; }
 @media (max-height: 640px) { .mon { width: 112px; height: 103px; } .q-en, .q-he { font-size: 1.2rem; } .opt { min-height: 50px; padding: 10px 8px; } }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; } }
 .tabs::before { content: ""; position: absolute; z-index: -1; left: -14px; right: -14px; top: -22px; bottom: calc(-14px - env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--paper) 45%); pointer-events: none; }
+
+/* play time (arcade) */
+.chip.play { background: var(--mint); }
+.tabs .tab { font-size: .66rem; }
+.loot .play-loot { background: var(--mint); }
+.play-btn { display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; color: var(--ink); background: var(--lilac); }
+.hud { gap: 6px; } .hud .chip { padding: 7px 8px; }

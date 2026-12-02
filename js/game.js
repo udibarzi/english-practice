@@ -44,9 +44,19 @@
     lock: ic('<rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 017 0v2.5"/>'),
     crown: ic('<path d="M4.5 18.5h15l1.5-10-5 4-4-7-4 7-5-4 1.5 10z" fill="#ffd84d"/>'),
     sword: ic('<path d="M19.5 4.5l-10 10M19.5 4.5h-4.5M19.5 4.5V9M7 12l5 5M5 19l3.5-3.5"/>'),
+    clock: ic('<circle cx="12" cy="12" r="9" fill="#46d9a0"/><path d="M12 7v5.2l3.4 2"/>'),
+    pad: ic('<path d="M7 8h10a4.5 4.5 0 014.4 5.4l-.7 3.4a2.4 2.4 0 01-4.2 1L15 16H9l-1.5 1.8a2.4 2.4 0 01-4.2-1l-.7-3.4A4.5 4.5 0 017 8z" fill="#b9a2ff"/><path d="M7.2 12h3M8.7 10.5v3M15.2 11.2h.01M17 13h.01"/>'),
     gift: ic('<rect x="4.5" y="11" width="15" height="9.5" rx="1.5" fill="#ff6b5e"/><rect x="3" y="7.5" width="18" height="4" rx="1" fill="#ffd84d"/><path d="M12 7.5v13M12 7.5C10.5 4 6.5 4.3 7.5 6.7c.6 1.3 3 .8 4.5.8zm0 0c1.5-3.5 5.5-3.2 4.5-.8-.6 1.3-3 .8-4.5.8z"/>'),
   };
 
+  const mmss = sec => { const t = Math.max(0, Math.floor(sec)); return Math.floor(t / 60) + ':' + (t % 60 < 10 ? '0' : '') + (t % 60); };
+  const ARCADE = 'arcade.html?v=4';
+  /** Practice pays in play time for the arcade. Returns the loot chip, or ''. */
+  function payPlay(o) {
+    const got = WM.earnPlay(state.player, WM.playGain(o));
+    if (got > 0) return '<span class="play-loot">' + I.clock + ' +' + mmss(got) + ' זמן משחק</span>';
+    return state.player.play >= WM.PLAY.cap ? '<span class="play-loot">' + I.clock + ' הקופה מלאה — הולכים לשחק!</span>' : '';
+  }
   const state = { raw: null, content: null, rawScenes: [], scenes: [], player: null, world: null, trackOn: false, timers: [], chest: '' };
   let B = null;       // the running battle
   let Z = null;       // the running blitz
@@ -141,21 +151,24 @@
     return '<header class="hud"><button class="who" id="hudWho"><span class="avatar sm">' + esc(p.name.slice(0, 1)) + '</span></button>' +
       '<div class="lvl"><b>רמה ' + lv.level + '</b><div class="bar"><i style="width:' + Math.round(100 * lv.into / lv.need) + '%"></i></div></div>' +
       '<span class="chip" title="ימים ברצף">' + I.flame + ' ' + (p.streak.n || 0) + '</span><button class="chip" id="coins">' + I.coin + ' ' + p.coins + '</button>' +
+      '<button class="chip play" id="playChip" title="זמן משחק">' + I.clock + ' ' + mmss(p.play) + '</button>' +
       '<button class="icon-btn" id="hudSet" aria-label="הגדרות">' + I.gear + '</button></header>';
   }
   function tabs(active) {
     const weak = WM.escapedStage(state.content, state.player.stats, Date.now());
     const n = weak.words.length + weak.sentences.length;
     const t = (id, icon, label, badge) => '<button class="tab' + (active === id ? ' on' : '') + '" data-tab="' + id + '"><span class="tab-i">' + icon + '</span>' + label + (badge ? '<b class="badge">' + badge + '</b>' : '') + '</button>';
-    return '<nav class="tabs">' + t('map', '' + I.map + '', 'מפה') + t('scenes', '' + I.chat + '', 'סצנות') + t('blitz', '' + I.bolt + '', 'בליץ') + t('escaped', '' + I.repeat + '', 'חזרה', n > 30 ? '30+' : (n || '')) + t('album', '' + I.book + '', 'אלבום') + '</nav>';
+    return '<nav class="tabs">' + t('map', '' + I.map + '', 'מפה') + t('scenes', '' + I.chat + '', 'סצנות') + t('blitz', '' + I.bolt + '', 'בליץ') + t('escaped', '' + I.repeat + '', 'חזרה', n > 30 ? '30+' : (n || '')) + t('album', '' + I.book + '', 'אלבום') + t('arcade', I.pad, 'משחקים') + '</nav>';
   }
   function bindChrome() {
     const w = $('#hudWho'); if (w) w.onclick = showPlayers;
     const s = $('#hudSet'); if (s) s.onclick = showSettings;
     const c = $('#coins'); if (c) c.onclick = showShop;
+    const pc = $('#playChip'); if (pc) pc.onclick = () => { window.location.href = ARCADE; };
     $$('.tab').forEach(b => b.onclick = () => {
       Sfx.tap();
       const t = b.dataset.tab;
+      if (t === 'arcade') { window.location.href = ARCADE; return; }
       if (t === 'map') showMap(); else if (t === 'scenes') showScenes(); else if (t === 'blitz') showBlitzIntro(); else if (t === 'escaped') showEscaped(); else if (t === 'album') showAlbum(); else showShop();
     });
   }
@@ -218,6 +231,7 @@
     if (!WM.markDaily(p, id, new Date())) return;
     const k = ['fifty', 'freeze', 'heart'][Math.floor(Math.random() * 3)];
     p.coins += 30; p.items[k]++;
+    WM.earnPlay(p, WM.PLAY.chest);
     state.chest = k;
   }
   function showChest() {
@@ -225,7 +239,7 @@
     const icon = { fifty: '' + I.bulb + ' רמז', freeze: '' + I.snow + ' הקפאה', heart: '' + I.heart + ' לב' }[state.chest];
     state.chest = '';
     Sfx.win();
-    const sh = sheet('<div class="chest">' + I.gift + '</div><h2>המשימה של היום הושלמה!</h2><p class="sheet-sub">בתיבה: ' + I.coin + ' 30 ועוד ' + icon + '. מחר מחכה משימה חדשה.</p><button class="btn big primary" id="okChest">יש!</button>');
+    const sh = sheet('<div class="chest">' + I.gift + '</div><h2>המשימה של היום הושלמה!</h2><p class="sheet-sub">בתיבה: ' + I.coin + ' 30 ועוד ' + icon + ' ועוד ' + I.clock + ' ' + mmss(WM.PLAY.chest) + ' זמן משחק. מחר מחכה משימה חדשה.</p><button class="btn big primary" id="okChest">יש!</button>');
     $('#okChest', sh.el).onclick = sh.close;
   }
 
@@ -625,6 +639,7 @@
     if (b.won && cfg.mode === 'boss') { fresh = !p.bosses[cfg.wid]; p.bosses[cfg.wid] = true; }
     const lvl = WM.levelInfo(p.xp).level;
     if (lvl > before) { p.coins += 10; p.items.heart++; }
+    const playLoot = payPlay({ right: b.right, won: b.won });
     daily(cfg.mode === 'escaped' ? 'review' : 'battle');
     savePlayer();
     track(T => T.setPage({ topic: 'menu' }));
@@ -635,10 +650,10 @@
       '<h1>' + (b.won ? (cfg.boss ? 'הבוס הובס!' : 'ניצחון!') : 'המפלצת ברחה…') + '</h1>' +
       '<div class="res-mon">' + Monsters.svg(cfg.seed, { tier: cfg.tier, boss: cfg.boss, mood: b.won ? 'happy' : 'idle' }) + '</div>' +
       '<p class="res-line">' + (b.won ? (cfg.mode === 'escaped' ? 'המילים חזרו הביתה!' : (fresh ? 'חדש באלבום: ' : 'שוב באלבום: ') + '<b>' + esc(cfg.name) + '</b> ' + stars(cfg.tier, cfg.tier)) : 'לא נורא — בפעם הבאה תופסים אותה.') + '</p>' +
-      '<div class="loot"><span>' + I.coin + ' +' + r.coins + '</span><span>+' + r.xp + ' XP</span>' + (b.bestCombo >= 3 ? '<span>' + I.flame + ' רצף ' + b.bestCombo + '</span>' : '') + (r.flawless ? '<span>בלי פספוס</span>' : '') + '</div>' +
+      '<div class="loot"><span>' + I.coin + ' +' + r.coins + '</span><span>+' + r.xp + ' XP</span>' + (b.bestCombo >= 3 ? '<span>' + I.flame + ' רצף ' + b.bestCombo + '</span>' : '') + (r.flawless ? '<span>בלי פספוס</span>' : '') + playLoot + '</div>' +
       (lvl > before ? '<div class="levelup">עלית לרמה ' + lvl + '! מתנה: ' + I.coin + ' 10 ועוד ' + I.heart + '</div>' : '') + missHtml +
       '<div class="res-btns">' + (nextTier ? '<button class="btn big primary" id="next">לדרגה הבאה ' + stars(cfg.tier + 1, cfg.tier + 1) + '</button>' : '') +
-      '<button class="btn big' + (nextTier ? '' : ' primary') + '" id="again">' + (b.won ? 'עוד קרב' : 'שוב!') + '</button><button class="btn big" id="home">למפה</button></div></div>';
+      '<button class="btn big' + (nextTier ? '' : ' primary') + '" id="again">' + (b.won ? 'עוד קרב' : 'שוב!') + '</button><button class="btn big" id="home">למפה</button>' + arcadeBtn() + '</div></div>';
     if (b.won) { Sfx.win(); confetti(); } else Sfx.lose();
     $$('.study-row').forEach(x => x.onclick = () => Sfx.say(x.dataset.en));
     const nx = $('#next');
@@ -652,6 +667,7 @@
     window.scrollTo(0, 0);
     showChest();
   }
+  function arcadeBtn() { return state.player.play >= 30 ? '<a class="btn big play-btn" href="' + ARCADE + '">' + I.pad + ' לשחק · ' + mmss(state.player.play) + '</a>' : ''; }
   function confetti() {
     const c = $('#confetti');
     if (!c) return;
@@ -748,12 +764,13 @@
     const coins = Math.floor(z.score / 25);
     p.coins += coins; p.xp += z.right;
     p.streak = WM.bumpStreak(p.streak, new Date());
+    const playLoot = payPlay({ right: z.right, rate: 3 });
     daily('review');
     savePlayer();
     track(T => T.setPage({ topic: 'menu' }));
     app.innerHTML = '<div class="screen result ' + (record ? 'win' : '') + '">' + (record ? '<div class="confetti" id="confetti"></div>' : '') + '<h1>' + (record ? 'שיא חדש!' : 'נגמר הזמן') + '</h1>' +
       '<p class="big-num huge">' + z.score + '</p><p class="res-line">' + z.right + ' נכונות · ' + z.wrong + ' טעויות · שיא: ' + Math.max(best, z.score) + '</p>' +
-      '<div class="loot"><span>' + I.coin + ' +' + coins + '</span><span>+' + z.right + ' XP</span></div>' +
+      '<div class="loot"><span>' + I.coin + ' +' + coins + '</span><span>+' + z.right + ' XP</span>' + playLoot + '</div>' +
       '<div class="res-btns"><button class="btn big primary" id="again">עוד סיבוב</button><button class="btn big" id="home">למפה</button></div></div>';
     if (record) { Sfx.win(); confetti(); } else Sfx.coin();
     $('#again').onclick = startBlitz;
@@ -884,12 +901,13 @@
     p.streak = WM.bumpStreak(p.streak, new Date());
     const lvl = WM.levelInfo(p.xp).level;
     if (lvl > before) { p.coins += 10; p.items.heart++; }
+    const playLoot = payPlay({ right: run.right, won: true });
     daily('scene');
     savePlayer();
     track(T => T.setPage({ topic: 'menu' }));
     SC = null;
     app.innerHTML = '<div class="screen result win"><div class="confetti" id="confetti"></div><h1>סצנה הושלמה!</h1><p class="res-line"><b>' + esc(sc.title) + '</b> ' + stars(tier, tier) + '</p>' +
-      '<div class="loot"><span>' + I.coin + ' +' + coins + '</span><span>+' + xp + ' XP</span>' + (clean ? '<span>בלי טעות</span>' : '') + '</div>' +
+      '<div class="loot"><span>' + I.coin + ' +' + coins + '</span><span>+' + xp + ' XP</span>' + (clean ? '<span>בלי טעות</span>' : '') + playLoot + '</div>' +
       (lvl > before ? '<div class="levelup">עלית לרמה ' + lvl + '! מתנה: ' + I.coin + ' 10 ועוד ' + I.heart + '</div>' : '') +
       '<div class="missed"><h3>כל השיחה — נגיעה כדי לשמוע שוב:</h3>' + sc.lines.map((l, i) => '<button class="study-row' + (l.w === 'B' ? ' mine' : '') + '" data-i="' + i + '">' + en(l.en) + '<span class="he">' + esc(l.he) + '</span><span class="spk">' + I.sound + '</span></button>').join('') + '</div>' +
       '<div class="res-btns">' + (tier < 3 ? '<button class="btn big primary" id="next">לשלב הבא: ' + SCENE_TIERS[tier + 1].label + ' ' + stars(tier + 1, tier + 1) + '</button>' : '') + '<button class="btn big' + (tier < 3 ? '' : ' primary') + '" id="more">עוד סצנות</button><button class="btn big" id="home">למפה</button></div></div>';

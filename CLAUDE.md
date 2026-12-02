@@ -34,3 +34,16 @@ The world's colour comes from `--hue`.
 
 ## After changing js or css
 Bump `?v=` in `index.html`. Run `node --test 'tests/*.test.js'` and the e2e (`tests/e2e.js`).
+
+## Arcade (play time)
+
+Added 2026-12-02 at the parent's request: practice pays for real games.
+- Two currencies. **Play time** (`player.play`, seconds) is earned only by English: `WM.PLAY` in `engine.js` (6 s per right answer, +20 s for a win, blitz 3 s per answer, daily chest 2 min, cap 20 min, new players start with 90 s). **Coins** buy power-ups, wardrobe items and revives. The games never give coins.
+- `arcade.html` + `js/arcade.js` (shell: bank, 3D lobby, wardrobe, HUD, pause, game over, revive, input) + one file per game registering in `window.ArcadeGames`: `arcade-run.js` (three-lane runner), `arcade-hop.js` (bounce from pad to pad, drag to steer). Three.js r149 is vendored in `vendor/three.min.js` (MIT; this build has no `??`/`?.`).
+- The clock runs only while a run is really running (not paused, not on the game-over sheet). At 0 the current run may finish ("סיבוב אחרון", at most `PLAY.overtime` seconds); no new run starts without practice.
+- Word gates: both games sometimes show a Hebrew word and three English options (`WM.wordGate`, words of the player's world). The right one adds `PLAY.gate` seconds; a wrong one costs nothing.
+- A game is `create(ctx)` → `{update(dt), score(), revive(), swipe(dir)?, drag(dx)?, tap()?, bot(), resize(aspect)?, sun}`. `bot()` plays by itself; the browser test uses it to play minutes of game time.
+- Wardrobe: `WM.WARDROBE` (skins, hats, trails), `WM.wear`. Pictures of the items are rendered once from the real model.
+- Arcade time is tracked under topic `menu`, so it never counts toward the practice goal.
+- Tests: `tests/arcade.test.js`, and `NODE_PATH=<playwright dir> node tests/arcade.e2e.js` (needs WebGL; uses SwiftShader flags).
+- Both games are original designs in a known genre. Do not copy a specific existing game's name, characters, art or levels.

@@ -350,6 +350,67 @@
     return { xp, coins, stars: b.won ? b.tier : 0, flawless: b.won && b.hearts === b.maxHearts };
   }
 
+  // ---------- arcade: play time and the wardrobe ----------
+  /** Seconds of arcade time. Only English practice earns them. */
+  const PLAY = { start: 90, perRight: 6, win: 20, chest: 120, gate: 5, cap: 1200, overtime: 40 };
+  function playGain(o) { return Math.max(0, Number(o.right) || 0) * (o.rate || PLAY.perRight) + (o.won ? PLAY.win : 0); }
+  /** Adds play time up to the cap; returns the seconds really added. */
+  function earnPlay(player, sec) {
+    const have = Number(player.play) || 0;
+    const add = Math.max(0, Math.min(Number(sec) || 0, PLAY.cap - have));
+    player.play = have + add;
+    return add;
+  }
+  function spendPlay(player, sec) { player.play = Math.max(0, (Number(player.play) || 0) - Math.max(0, Number(sec) || 0)); return player.play; }
+  const WARDROBE = [
+    { id: 'mint', slot: 'skin', price: 0, name: 'מנטה', color: '#46d9a0' },
+    { id: 'coral', slot: 'skin', price: 40, name: 'אלמוג', color: '#ff6b5e' },
+    { id: 'sky', slot: 'skin', price: 40, name: 'שמיים', color: '#5cb8ff' },
+    { id: 'lilac', slot: 'skin', price: 60, name: 'לילך', color: '#b08cff' },
+    { id: 'lemon', slot: 'skin', price: 60, name: 'לימון', color: '#ffd84d' },
+    { id: 'pink', slot: 'skin', price: 80, name: 'מסטיק', color: '#ff8fc7' },
+    { id: 'galaxy', slot: 'skin', price: 180, name: 'גלקסיה', color: '#3b2a7a' },
+    { id: 'gold', slot: 'skin', price: 300, name: 'זהב', color: '#f2b705' },
+    { id: 'bow', slot: 'hat', price: 40, name: 'פפיון' },
+    { id: 'party', slot: 'hat', price: 50, name: 'כובע מסיבה' },
+    { id: 'flower', slot: 'hat', price: 60, name: 'פרח' },
+    { id: 'ears', slot: 'hat', price: 70, name: 'אוזני חתול' },
+    { id: 'phones', slot: 'hat', price: 90, name: 'אוזניות' },
+    { id: 'crown', slot: 'hat', price: 150, name: 'כתר' },
+    { id: 'halo', slot: 'hat', price: 200, name: 'הילה' },
+    { id: 'spark', slot: 'trail', price: 60, name: 'נצנצים' },
+    { id: 'hearts', slot: 'trail', price: 100, name: 'לבבות' },
+    { id: 'rainbow', slot: 'trail', price: 160, name: 'קשת' },
+  ];
+  function wardrobeItem(id) { for (const it of WARDROBE) if (it.id === id) return it; return null; }
+  /** Tap on a wardrobe item: buy it, put it on, or take it off. → 'bought' | 'worn' | 'off' | 'poor' | 'none' */
+  function wear(player, id) {
+    const it = wardrobeItem(id), a = player.arcade;
+    if (!it) return 'none';
+    const mine = it.price === 0 || a.owned[id];
+    if (!mine) {
+      if (player.coins < it.price) return 'poor';
+      player.coins -= it.price; a.owned[id] = 1; a[it.slot] = id;
+      return 'bought';
+    }
+    if (a[it.slot] === id && it.slot !== 'skin') { a[it.slot] = ''; return 'off'; }
+    a[it.slot] = id;
+    return 'worn';
+  }
+  function reviveCost(n) { return 15 + 15 * (Number(n) || 0); }
+  /** A mini question for the games: a Hebrew word and three short English options. */
+  function wordGate(world, rnd) {
+    const pool = [];
+    world.stages.forEach(s => (s.words || []).forEach(w => { if (w.en && w.he && w.en.length <= 12 && w.en.indexOf(' ') < 0) pool.push(w); }));
+    const pick = shuffle(pool, rnd);
+    const right = pick[0], options = [right.en], hes = [right.he];
+    for (let i = 1; i < pick.length && options.length < 3; i++) {
+      if (options.indexOf(pick[i].en) < 0 && hes.indexOf(pick[i].he) < 0) { options.push(pick[i].en); hes.push(pick[i].he); }
+    }
+    const mixed = shuffle(options, rnd);
+    return { he: right.he, en: right.en, options: mixed, correct: mixed.indexOf(right.en) };
+  }
+
   // ---------- player progress ----------
   function levelInfo(xp) {
     let level = 1, need = 40, left = Math.max(0, Number(xp) || 0);
@@ -372,6 +433,7 @@
       items: { fifty: 1, freeze: 1, heart: 1 }, stages: {}, bosses: {}, stats: {}, blitz: {},
       streak: { last: '', n: 0 }, world: '', sound: true, relaxed: false, mic: true,
       scenes: {}, daily: { day: '', done: {}, claimed: false },
+      play: PLAY.start, arcade: { skin: 'mint', hat: '', trail: '', owned: {}, best: {} },
     };
   }
   /** Anything read from storage → a whole player; junk becomes defaults. */
@@ -390,6 +452,18 @@
     if (raw.relaxed === true) p.relaxed = true;
     if (raw.mic === false) p.mic = false;
     if (obj(raw.daily) && typeof raw.daily.day === 'string' && obj(raw.daily.done)) p.daily = { day: raw.daily.day, done: raw.daily.done, claimed: !!raw.daily.claimed };
+    if (raw.play !== undefined && raw.play !== null && Number(raw.play) >= 0) p.play = Math.min(PLAY.cap, Number(raw.play));
+    const a = obj(raw.arcade);
+    if (a) {
+      const owned = obj(a.owned) || {};
+      for (const slot of ['skin', 'hat', 'trail']) {
+        const it = wardrobeItem(a[slot]);
+        if (it && it.slot === slot && (it.price === 0 || owned[it.id])) p.arcade[slot] = it.id;
+      }
+      for (const k of Object.keys(owned)) if (wardrobeItem(k) && owned[k]) p.arcade.owned[k] = 1;
+      const best = obj(a.best) || {};
+      for (const k of Object.keys(best)) if (Number(best[k]) > 0) p.arcade.best[k] = Math.floor(Number(best[k]));
+    }
     return p;
   }
   function stageStars(player, sid) {
@@ -523,6 +597,7 @@
     pickEntries, kindsFor, canDo, buildQuestion, buildPairs, checkTiles, clozeText, damage, createBattle,
     nextQuestion, applyAnswer, rewards, levelInfo, dayKey, bumpStreak, newPlayer, cleanPlayer, stageStars,
     worldStars, escapedStage, SHOP, TIME, isDue, speechMatch, sceneBand, sceneScript, sceneStars, dailyPlan, markDaily,
+    PLAY, playGain, earnPlay, spendPlay, WARDROBE, wardrobeItem, wear, reviveCost, wordGate,
   };
   if (typeof window !== 'undefined') window.WM = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

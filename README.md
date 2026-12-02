@@ -17,3 +17,7 @@ Static site, no build step. `js/engine.js` holds the rules, `js/game.js` the scr
 Content and recordings come from the tirgul repo: `node tools/build_content.js ../tirgul`.
 
 Tests: `node --test 'tests/*.test.js'`, and `NODE_PATH=<dir with playwright> node tests/e2e.js`.
+
+## Arcade
+
+Practice earns play time for two 3D games (`arcade.html`). Three.js r149 is vendored in `vendor/` under the MIT licence.

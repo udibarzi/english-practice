@@ -111,5 +111,6 @@
   window.Mic = Mic;
   Sfx.buzz = ms => { try { if (Sfx.on && navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* ignore */ } };
 
+  Sfx.tone = tone;
   window.Sfx = Sfx;
 })();
