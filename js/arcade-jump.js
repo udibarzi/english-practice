@@ -82,7 +82,7 @@
     // ----- the land -----
     const cols = [];          // index → {h, plats, box, parts, zone}
     const enemies = [], stars = [], springs = [], portals = [], pops = [], rides = [], items = [], pads = [], flags = [];
-    let made = 0, hcur = 3, sinceGate = 6, sincePortal = 4, firstDrawn = 0, genLevel = 0, levelEnd = 105, powersGiven = 0;
+    let made = 0, hcur = 3, sinceGate = 6, sincePortal = 4, firstDrawn = 0, genLevel = 0, levelEnd = 130, powersGiven = 0;
     function addCol(h, o) {
       const i = made++, land = genLevel % LANDS.length, opt = o || {};
       const c = { i, h, plats: opt.plats || [], box: null, parts: [], zone: !!opt.zone };
@@ -156,7 +156,7 @@
       flags.push({ x: a + 5, g, done: false, level: genLevel });
       for (let k = 0; k < 5; k++) star(a + 3 + k, hcur + 1.3 + Math.sin(k / 4 * Math.PI) * 1.2);
       genLevel++;
-      levelEnd = made + 105 + genLevel * 12;
+      levelEnd = made + 140 + genLevel * 15;
     }
     function chunk() {
       if (made >= levelEnd) { finish(); return; }
@@ -282,7 +282,7 @@
       if (tx < 0) return true;
       const c = cols[tx];
       if (!c) return false;
-      if (ty < c.h) return true;
+      if (c.h > 0 && ty < c.h) return true;   // h = 0 is a pit: nothing to stand on, however deep
       if (c.box && c.box.y === ty && !c.box.broken) return true;
       return c.plats.indexOf(ty) >= 0;
     };
@@ -385,6 +385,14 @@
         pal.rotation.set(0, Math.PI / 2, 0);
         keys.left = keys.right = keys.jump = false;
       },
+      /** What is around the player, for the tests. */
+      peek() {
+        const x = Math.floor(P.x), hs = [];
+        for (let i = x - 2; i <= x + 8; i++) { const c = cols[i]; hs.push(c ? c.h + (c.plats.length ? 'p' + c.plats.join('/') : '') + (c.box ? 'b' + c.box.y : '') : '-'); }
+        return { hearts: P.hearts, x: Math.round(P.x * 10) / 10, y: Math.round(P.y * 10) / 10, vx: Math.round(P.vx * 10) / 10, ground: P.ground, on: !!P.on, giant: P.giant > 0, keys: JSON.stringify(keys), cols: hs.join(' '),
+          rides: rides.filter(r => Math.abs(r.x - P.x) < 9).map(r => Math.round(r.x * 10) / 10 + '@' + r.y + (r.crumble ? 'c' : 'm') + (r.fall >= 0 ? 'F' : '')).join(' '),
+          springs: springs.filter(r => Math.abs(r.x - P.x) < 6).map(r => r.x + '@' + r.y).join(' '), zone: !!zone };
+      },
       /** Plays by itself (used by the browser test). */
       bot() {
         const feet = P.y, held = x => {
@@ -397,10 +405,11 @@
         const wall = cols[Math.floor(P.x + 0.9)], spring = springs.some(s => s.x > P.x - 0.4 && s.x - P.x < 3.2);
         const step = wall && wall.h > feet + 0.1 && wall.h <= feet + 2.4;
         const foe = enemies.some(e => e.alive && e.x > P.x && e.x - P.x < 2.3 && e.y < feet + 1.4 && e.y > feet - 1);
-        const edge = !held(P.x + 0.75);
+        const edge = !held(P.x + 0.45);
         let go = false;
         if (P.ground) {
-          if (edge) { const far = P.vx > 4.5 ? 4.4 : 2.6; for (let k = 1.4; k <= far; k += 0.4) if (held(P.x + k)) go = true; if (!go) keys.right = false; }
+          if (edge) { const far = P.vx > 4.5 ? 4.7 : 3.3; for (let k = 1.4; k <= far; k += 0.4) if (held(P.x + k)) go = true; if (!go) { keys.right = !!P.on && P.x < P.on.x + P.on.w / 2 - 0.45; if (!P.on && (held(P.x + 4.2) || held(P.x + 4.9))) api.back = 0.6; } }
+          if (api.back > 0) { api.back -= 1 / 30; keys.right = false; keys.left = true; go = false; }
           if (step || foe) go = true;
           if (spring && !edge) go = false;
           if (go) { wantJump = 0.14; keys.jump = true; }

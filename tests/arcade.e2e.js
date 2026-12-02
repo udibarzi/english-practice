@@ -142,7 +142,7 @@ const ok = (c, msg) => { n++; if (!c) { failed++; console.log('✖ ' + msg); } e
   ok(await page.locator('.g-pad button').count() === 4, 'jump: buttons for left, right, giant and jump');
   await page.waitForTimeout(500);
   r = await sim(150, true, true);
-  ok(r.score > 500, 'jump: the bot gets far in 150 game seconds (score ' + r.score + ', ' + r.deaths + ' falls)');
+  ok(r.score > 800, 'jump: the bot gets far in 150 game seconds (score ' + r.score + ', ' + r.deaths + ' falls)');
   await page.waitForTimeout(300);
   await shot('arc-jump');
   const x0 = await page.evaluate(() => Arcade.run.game.score());
@@ -181,7 +181,23 @@ const ok = (c, msg) => { n++; if (!c) { failed++; console.log('✖ ' + msg); } e
   ok(!r.over && await page.locator('#gBuffs i').count() === 3, 'jump: standing still is safe, three hearts on screen');
   r = await sim(240, true, true);
   const lvl = await page.evaluate(() => document.querySelector('#gBuffs').textContent);
-  ok(/שלב [2-9]/.test(lvl), 'jump: the bot passes the finish gate into the next level (' + lvl.trim() + ', ' + r.deaths + ' falls)');
+  ok(/שלב ([2-9]|\d\d)/.test(lvl), 'jump: the bot passes the finish gate into the next level (' + lvl.trim() + ', ' + r.deaths + ' falls)');
+
+  // walk into the first pit on purpose: it must cost one heart and put the player back on the ground
+  await seed({ play: 300, coins: 0 });
+  await start('jump');
+  const pit = await page.evaluate(() => {
+    const g = Arcade.run.game;
+    let i = 0;
+    for (; i < 9000; i++) { if (Arcade.run.over) { Arcade.run.over = false; g.revive(); } const p = g.peek(); if (p.hearts >= 2 && p.ground && !p.on && p.cols.split(' ')[3] === '0' && !p.rides) break; g.bot(); g.update(1 / 30); }
+    const before = g.peek().hearts;
+    g.key('jump', false); g.key('left', false);
+    let low = 99;
+    for (let k = 0; k < 150; k++) { g.key('right', g.peek().hearts === before); g.update(1 / 30); low = Math.min(low, g.peek().y); }
+    const p = g.peek();
+    return { found: i < 9000, before, after: p.hearts, y: p.y, ground: p.ground, low };
+  });
+  ok(pit.found && pit.after === pit.before - 1 && pit.ground && pit.y >= 2 && pit.low < 0, 'jump: a pit costs one heart and puts you back on the ground (' + JSON.stringify(pit) + ')');
 
   // --- phones where WebGL is hard to start ---
   const glPage = async (mode) => {
