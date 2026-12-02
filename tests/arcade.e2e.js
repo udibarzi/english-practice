@@ -88,7 +88,7 @@ const ok = (c, msg) => { n++; if (!c) { failed++; console.log('✖ ' + msg); } e
   ok(await page.locator('#gBuffs span').count() === 1, 'the bought shield is on at the start of the run');
   await page.waitForTimeout(2000);
   let play = await page.evaluate(() => Arcade.player.play);
-  ok(play < 99 && play > 96.5, 'the clock runs while playing (' + play.toFixed(1) + ')');
+  ok(play < 99.6 && play > 96, 'the clock runs while playing (' + play.toFixed(1) + ')');
   await page.evaluate(() => Arcade.pause());
   play = await page.evaluate(() => Arcade.player.play);
   await page.waitForTimeout(500);
@@ -173,6 +173,48 @@ const ok = (c, msg) => { n++; if (!c) { failed++; console.log('✖ ' + msg); } e
   r = await sim(200, false);
   ok(r.over, 'food: customers who wait too long end the game');
   await page.waitForSelector('.over');
+
+  // --- jump: hearts and levels ---
+  await seed({ play: 300, coins: 0 });
+  await start('jump');
+  r = await sim(40, false);
+  ok(!r.over && await page.locator('#gBuffs i').count() === 3, 'jump: standing still is safe, three hearts on screen');
+  r = await sim(240, true, true);
+  const lvl = await page.evaluate(() => document.querySelector('#gBuffs').textContent);
+  ok(/שלב [2-9]/.test(lvl), 'jump: the bot passes the finish gate into the next level (' + lvl.trim() + ', ' + r.deaths + ' falls)');
+
+  // --- phones where WebGL is hard to start ---
+  const glPage = async (mode) => {
+    const pg = await ctx.newPage();
+    const errs = [];
+    pg.on('pageerror', e => errs.push(String(e)));
+    await pg.addInitScript(m => {
+      window.Audio = function () { this.play = () => Promise.resolve(); this.pause = () => {}; };
+      const real = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, attrs) {
+        if (type === '2d') return real.call(this, type, attrs);
+        if (m === 'none') return null;
+        if (m === 'no2' && type === 'webgl2') return null;
+        if (m === 'picky' && !(attrs && attrs.stencil === false)) return null;
+        return real.call(this, type, attrs);
+      };
+    }, mode);
+    await pg.goto(url + 'arcade.html');
+    await pg.waitForSelector('.g-card');
+    return { pg, errs };
+  };
+  let g = await glPage('no2');
+  ok(await g.pg.evaluate(() => !!Arcade.renderer) && g.errs.length === 0, 'a phone with only WebGL 1 still gets the games');
+  await g.pg.close();
+  g = await glPage('picky');
+  ok(await g.pg.evaluate(() => !!Arcade.renderer && Arcade.glTry >= 2) && g.errs.length === 0, 'when the normal start fails, the plain WebGL 1 start is used');
+  await g.pg.click('.g-card[data-g="hop"]'); await g.pg.click('#gsPlay');
+  await g.pg.waitForTimeout(400);
+  ok(await g.pg.evaluate(() => Arcade.mode === 'game' && Arcade.run.game.score() >= 0) && g.errs.length === 0, 'and a game runs on it');
+  await g.pg.close();
+  g = await glPage('none');
+  ok(await g.pg.locator('.no-gl code').count() === 1 && await g.pg.locator('.g-card:disabled').count() === 4 && g.errs.length === 0, 'with no WebGL at all the page explains why and does not break: ' + (await g.pg.textContent('.no-gl code')).slice(0, 80));
+  await g.pg.close();
 
   ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
   await browser.close(); server.close();

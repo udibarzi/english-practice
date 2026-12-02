@@ -15,7 +15,8 @@
   const T = window.THREE, WM = window.WM, Sfx = window.Sfx, Tracker = window.Tracker;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.prototype.slice.call((el || document).querySelectorAll(s));
-  const ui = $('#ui'), canvas = $('#gl');
+  const ui = $('#ui');
+  let canvas = $('#gl');
   const store = {
     get(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { window.localStorage.setItem(k, v); } catch (e) { /* keep playing */ } },
@@ -39,7 +40,7 @@
   };
 
   // colours are written as they should look on screen; three.js converts them for lighting
-  if (T.ColorManagement) T.ColorManagement.legacyMode = false;
+  if (T && T.ColorManagement) T.ColorManagement.legacyMode = false;
   const A = window.Arcade = {
     games: window.ArcadeGames || {}, player: null, world: null, mode: 'boot', run: null, T,
     quality: 1, shadows: true, tab: 'skin',
@@ -283,10 +284,41 @@
 
   // ---------- renderer and loop ----------
   let renderer = null, current = null, last = 0, slowT = 0, slowN = 0;
+  /**
+   * Starts WebGL. Phones differ, so this tries four ways, from the best
+   * picture down to plain WebGL 1, each on a fresh canvas (a canvas that
+   * failed once can stay stuck). A.glWhy keeps the reason when all fail.
+   */
   function initGL() {
-    try {
-      renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-    } catch (e) { renderer = null; return false; }
+    A.glWhy = '';
+    if (!T) { A.glWhy = 'three.js did not load'; return false; }
+    const tries = [
+      { antialias: true, alpha: true, power: 'high-performance' },
+      { antialias: false, alpha: true },
+      { antialias: false, alpha: true, v1: true },
+      { antialias: false, alpha: false, v1: true },
+    ];
+    const reasons = [];
+    for (let i = 0; i < tries.length && !renderer; i++) {
+      const t = tries[i];
+      if (i > 0) { const fresh = canvas.cloneNode(false); canvas.parentNode.replaceChild(fresh, canvas); canvas = fresh; }
+      const onErr = e => { if (e && e.statusMessage) reasons.push(e.statusMessage); };
+      canvas.addEventListener('webglcontextcreationerror', onErr, false);
+      try {
+        const o = { canvas, antialias: t.antialias, alpha: t.alpha };
+        if (t.power) o.powerPreference = t.power;
+        if (t.v1) {
+          const attrs = { alpha: t.alpha, antialias: false, depth: true, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false, failIfMajorPerformanceCaveat: false };
+          const gl = canvas.getContext('webgl', attrs) || canvas.getContext('experimental-webgl', attrs);
+          if (!gl) throw new Error('no webgl1 context');
+          o.context = gl;
+        }
+        renderer = new T.WebGLRenderer(o);
+        A.opaque = !t.alpha; A.glTry = i;
+      } catch (e) { reasons.push(String((e && e.message) || e)); renderer = null; }
+    }
+    if (!renderer) { A.glWhy = reasons.filter((x, i) => reasons.indexOf(x) === i).join(' | ').slice(0, 300) || 'no reason given'; return false; }
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); }, false);
     renderer.outputEncoding = T.sRGBEncoding;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
@@ -345,6 +377,7 @@
     const camera = new T.PerspectiveCamera(34, 1, 0.1, 60);
     camera.position.set(0, 1.5, 6.4); camera.lookAt(0, 0.95, 0);
     const lights = stdLights(scene, { hemi: 0.95, dir: 0.7, ground: 0xffe9c9 });
+    if (A.opaque) scene.background = col('#fbf6ec');
     lights.sun.position.set(3, 6, 5);
     const stand = mesh(new T.CylinderGeometry(1.25, 1.4, 0.3, 40), mat('#ffd84d'), 0, -0.15, 0, scene, false); stand.receiveShadow = true;
     mesh(new T.CylinderGeometry(1.42, 1.42, 0.12, 40), mat('#17141f'), 0, -0.34, 0, scene, false);
@@ -446,12 +479,15 @@
       '<div class="bank' + (has ? '' : ' empty') + '">' + I.clock + '<div><div class="big" id="mTime">' + mmss(p.play) + '</div></div><p>' +
       (has ? '<b>זמן משחק</b><br>בערך ' + WM.PLAY.rate + ' דקות תרגול באנגלית = דקת משחק.' : '<b>נגמר זמן המשחק</b><br>בערך ' + WM.PLAY.rate + ' דקות תרגול באנגלית = דקת משחק.') + '</p></div>' +
       (has ? '' : '<a class="btn big earn" href="index.html">' + I.book + ' לתרגל ולהרוויח זמן</a>') +
-      (renderer ? '' : '<p class="sheet-sub">המכשיר הזה לא מצליח להציג משחקי תלת־ממד.</p>') +
+      (renderer ? '' : '<div class="no-gl"><b>הדפדפן הזה לא הצליח להפעיל תלת־ממד</b><p>מה לנסות: לפתוח את הקישור ב־Chrome עצמו ולא מתוך וואטסאפ, לעדכן את Chrome, ולהפעיל מחדש את הטלפון.</p>' +
+        '<button class="btn" id="glRetry">לנסות שוב</button><code dir="ltr">' + esc(A.glWhy || '') + ' · ' + esc((/(Chrome|Version|SamsungBrowser|Firefox)\/[\d.]+/.exec(navigator.userAgent) || ['?'])[0]) + ' · ' + esc((/Android [\d.]+/.exec(navigator.userAgent) || [''])[0]) + '</code></div>') +
       '<h2 class="arc-h">משחקים</h2><div class="g-cards">' + cards + '</div>' +
       '<h2 class="arc-h">הארון</h2><div class="w-tabs">' + slots.map(s => '<button class="w-tab' + (A.tab === s[0] ? ' on' : '') + '" data-t="' + s[0] + '">' + s[1] + '</button>').join('') + '</div>' +
       '<div class="w-grid">' + items + '</div><p class="sheet-sub" style="margin-top:14px">מטבעות מרוויחים רק בתרגול אנגלית.</p></div>';
     $('.arc-panel').scrollTop = keep;
     $$('.g-card').forEach(b => b.onclick = () => { Sfx.unlock(); Sfx.tap(); gameSheet(b.dataset.g); });
+    const retry = $('#glRetry');
+    if (retry) retry.onclick = () => { window.location.href = 'arcade.html?r=' + Date.now(); };
     $$('.w-tab').forEach(b => b.onclick = () => { Sfx.tap(); A.tab = b.dataset.t; drawMenu(); });
     $$('.w-item').forEach(b => b.onclick = () => {
       Sfx.unlock();
@@ -468,7 +504,7 @@
   function gameSheet(id) {
     const def = A.games[id], p = A.player;
     const ups = WM.UPGRADES.filter(u => u.game === id);
-    const el = sheet('<button class="sheet-x" aria-label="סגירה">' + I.x + '</button><h2>' + def.title + '</h2><p class="sheet-sub">' + def.desc + (p.arcade.best[id] ? ' · שיא ' + p.arcade.best[id] : '') + '</p>' +
+    const el = sheet('<button class="sheet-x" aria-label="סגירה">' + I.x + '</button><h2>' + def.title + '</h2><p class="sheet-sub">' + def.desc + (def.pad && window.innerHeight > window.innerWidth ? ' כדאי לסובב את הטלפון לרוחב.' : '') + (p.arcade.best[id] ? ' · שיא ' + p.arcade.best[id] : '') + '</p>' +
       '<button class="btn big primary" id="gsPlay">שחקו · ' + mmss(p.play) + '</button>' +
       '<h3 class="up-h">שדרוגים <span class="chip">' + I.coin + ' ' + p.coins + '</span></h3><div class="ups">' + ups.map(u => {
         const have = p.arcade.up[u.id];

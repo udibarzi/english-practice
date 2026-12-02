@@ -50,7 +50,7 @@
   };
 
   const mmss = sec => { const t = Math.max(0, Math.floor(sec)); return Math.floor(t / 60) + ':' + (t % 60 < 10 ? '0' : '') + (t % 60); };
-  const ARCADE = 'arcade.html?v=5';
+  const ARCADE = 'arcade.html?v=6';
   /** Practice pays in play time for the arcade. Returns the loot chip, or ''. */
   function payPlay(o) {
     const got = WM.earnPlay(state.player, WM.playGain(o));
