@@ -20,4 +20,4 @@ Tests: `node --test 'tests/*.test.js'`, and `NODE_PATH=<dir with playwright> nod
 
 ## Arcade
 
-Practice earns play time for two 3D games (`arcade.html`). Three.js r149 is vendored in `vendor/` under the MIT licence.
+Practice earns play time for four 3D games (`arcade.html`); the platform game has eight worlds with bosses, and keeps the furthest level and the diamonds found. Three.js r149 is vendored in `vendor/` under the MIT licence.

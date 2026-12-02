@@ -416,6 +416,7 @@
     { id: 'hop_wide', game: 'hop', price: 90, name: 'במות רחבות', desc: 'כל הבמות קצת יותר גדולות' },
     { id: 'hop_net', game: 'hop', price: 120, name: 'רשת ביטחון', desc: 'פספוס אחד בכל משחק לא נחשב' },
     { id: 'jump_double', game: 'jump', price: 100, name: 'קפיצה כפולה', desc: 'עוד קפיצה באוויר' },
+    { id: 'jump_glide', game: 'jump', price: 130, name: 'מטרייה', desc: 'להחזיק קפיצה באוויר כדי לרחף לאט' },
     { id: 'jump_giant', game: 'jump', price: 160, name: 'ענק', desc: 'כפתור שהופך אותך לענק שמרסק הכול' },
     { id: 'jump_zone', game: 'jump', price: 220, name: 'שער תלת־ממד', desc: 'שערים סודיים לגשר קשת בתלת־ממד' },
     { id: 'food_steady', game: 'food', price: 90, name: 'יד יציבה', desc: 'המרכיב זז לאט יותר' },
@@ -468,7 +469,7 @@
       items: { fifty: 1, freeze: 1, heart: 1 }, stages: {}, bosses: {}, stats: {}, blitz: {},
       streak: { last: '', n: 0 }, world: '', sound: true, relaxed: false, mic: true,
       scenes: {}, daily: { day: '', done: {}, claimed: false },
-      play: PLAY.start, arcade: { skin: 'mint', hat: '', trail: '', owned: {}, best: {}, up: {} },
+      play: PLAY.start, arcade: { skin: 'mint', hat: '', trail: '', owned: {}, best: {}, up: {}, jump: { lvl: 0, gems: {} } },
     };
   }
   /** Anything read from storage → a whole player; junk becomes defaults. */
@@ -500,6 +501,13 @@
       for (const k of Object.keys(up)) if (upgradeItem(k) && up[k]) p.arcade.up[k] = 1;
       const best = obj(a.best) || {};
       for (const k of Object.keys(best)) if (Number(best[k]) > 0) p.arcade.best[k] = Math.floor(Number(best[k]));
+      // the platform game: furthest level, and the big diamonds found in each level (3 bits)
+      const j = obj(a.jump);
+      if (j) {
+        if (Number(j.lvl) > 0) p.arcade.jump.lvl = Math.min(999, Math.floor(Number(j.lvl)));
+        const gems = obj(j.gems) || {};
+        for (const k of Object.keys(gems)) if (/^\d{1,3}$/.test(k) && (Number(gems[k]) & 7)) p.arcade.jump.gems[k] = Number(gems[k]) & 7;
+      }
     }
     return p;
   }

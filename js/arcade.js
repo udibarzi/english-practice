@@ -35,6 +35,7 @@
     left: ic('<path d="M15 5l-7 7 7 7"/>'),
     right: ic('<path d="M9 5l7 7-7 7"/>'),
     up: ic('<path d="M5 14l7-7 7 7"/>'),
+    down: ic('<path d="M5 10l7 7 7-7"/>'),
     x: ic('<path d="M6 6l12 12M18 6L6 18"/>'),
     book: ic('<path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5v13"/>'),
   };
@@ -504,7 +505,10 @@
   function gameSheet(id) {
     const def = A.games[id], p = A.player;
     const ups = WM.UPGRADES.filter(u => u.game === id);
+    const pk = def.pick ? def.pick(p) : null;
+    let opt = pk ? { level: pk.cur } : null;
     const el = sheet('<button class="sheet-x" aria-label="סגירה">' + I.x + '</button><h2>' + def.title + '</h2><p class="sheet-sub">' + def.desc + (def.pad && window.innerHeight > window.innerWidth ? ' כדאי לסובב את הטלפון לרוחב.' : '') + (p.arcade.best[id] ? ' · שיא ' + p.arcade.best[id] : '') + '</p>' +
+      (pk ? '<div class="picks">' + pk.items.map(it => '<button class="pick' + (it.open ? '' : ' shut') + (it.v === pk.cur ? ' on' : '') + '" data-v="' + it.v + '"' + (it.open ? '' : ' disabled') + ' style="--pc:' + it.color + '"><b>' + esc(it.name) + '</b><small>' + esc(it.sub) + '</small></button>').join('') + '</div>' : '') +
       '<button class="btn big primary" id="gsPlay">שחקו · ' + mmss(p.play) + '</button>' +
       '<h3 class="up-h">שדרוגים <span class="chip">' + I.coin + ' ' + p.coins + '</span></h3><div class="ups">' + ups.map(u => {
         const have = p.arcade.up[u.id];
@@ -513,7 +517,8 @@
     const close = () => { if (el.parentNode) el.parentNode.removeChild(el); };
     $('.sheet-x', el).onclick = close;
     el.onclick = e => { if (e.target === el) close(); };
-    $('#gsPlay', el).onclick = () => { close(); startGame(id); };
+    $$('.pick', el).forEach(b => b.onclick = () => { opt = { level: Number(b.dataset.v) }; $$('.pick', el).forEach(x => x.classList.toggle('on', x === b)); Sfx.tap(); });
+    $('#gsPlay', el).onclick = () => { close(); startGame(id, opt); };
     $$('.up', el).forEach(b => b.onclick = () => {
       const res = WM.buyUpgrade(p, b.dataset.u);
       if (res === 'poor') { Sfx.wrong(); b.classList.add('shake'); setTimeout(() => b.classList.remove('shake'), 320); return; }
@@ -538,7 +543,7 @@
     ui.appendChild(el);
     setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 1500);
   }
-  function startGame(id) {
+  function startGame(id, opt) {
     const def = A.games[id], p = A.player;
     if (!def || !renderer || p.play <= 0) return;
     A.mode = 'game';
@@ -562,7 +567,8 @@
       const pad = document.createElement('div');
       pad.className = 'g-pad';
       pad.innerHTML = '<button data-k="left" aria-label="שמאלה">' + I.left + '</button><button data-k="right" aria-label="ימינה">' + I.right + '</button><span class="sp"></span>' +
-        (extra ? '<button data-k="power" class="pw" id="gPower">' + extra + '</button>' : '') + '<button data-k="jump" class="jump" aria-label="קפיצה">' + I.up + '</button>';
+        (extra ? '<button data-k="power" class="pw" id="gPower">' + extra + '</button>' : '') +
+        (def.padDown ? '<button data-k="down" class="dn" aria-label="למטה">' + I.down + '</button>' : '') + '<button data-k="jump" class="jump" aria-label="קפיצה">' + I.up + '</button>';
       ui.appendChild(pad);
       $$('button', pad).forEach(b => {
         const k = b.dataset.k;
@@ -579,6 +585,7 @@
     let ask = null, lastScore = -1, lastBuffs = '';
     const ctx = {
       T, A, scene, camera, pal, fx, rnd, look: p.arcade, shadows: A.shadows, has, ui, renderer, I,
+      mem: p.arcade[id] && typeof p.arcade[id] === 'object' ? p.arcade[id] : null, opt: opt || null, save,
       power(ready) { const b = $('#gPower'); if (b) b.classList.toggle('ready', !!ready); },
       say(en) { try { Sfx.say(en); } catch (e) { /* no voice */ } },
       score(n) { if (n !== lastScore) { lastScore = n; elScore.textContent = n; } },
@@ -676,7 +683,7 @@
       Sfx.power();
     };
     const again = $('#oAgain', el);
-    if (again) again.onclick = () => { finishRun(); startGame(run.id); };
+    if (again) again.onclick = () => { finishRun(); startGame(run.id); };   // no choice given: the game goes on from the furthest level
     $('#oMenu', el).onclick = () => { finishRun(); showMenu(); };
     $$('a', el).forEach(a => a.addEventListener('click', finishRun));
   }
@@ -721,7 +728,7 @@
     });
     window.addEventListener('keyup', e => {
       const g = game();
-      const k = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'jump', ' ': 'jump', g: 'power' }[e.key];
+      const k = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'jump', ArrowDown: 'down', ' ': 'jump', g: 'power' }[e.key];
       if (g && g.key && k) g.key(k, false);
     });
     document.addEventListener('visibilitychange', () => { if (document.hidden) { if (A.mode === 'game') pause(); else save(); } });

@@ -34,6 +34,15 @@ test('the exchange rate: 15 minutes of practice pay about 15/n minutes of play',
   WM.setRate(8);
 });
 
+test('platform game: the furthest level and the diamonds survive a reload, junk does not', () => {
+  const p = WM.newPlayer('a', 'female');
+  assert.deepStrictEqual(p.arcade.jump, { lvl: 0, gems: {} });
+  const q = WM.cleanPlayer({ arcade: { jump: { lvl: 7.9, gems: { 0: 7, 3: 9, x: 1, 5: 0, 2: 'junk' } } } }, 'a', 'female');
+  assert.deepStrictEqual(q.arcade.jump, { lvl: 7, gems: { 0: 7, 3: 1 } });
+  assert.deepStrictEqual(WM.cleanPlayer({ arcade: { jump: 'junk' } }, 'a', 'female').arcade.jump, { lvl: 0, gems: {} });
+  assert.ok(WM.UPGRADES.some(u => u.id === 'jump_glide' && u.game === 'jump'));
+});
+
 test('upgrades: bought once with coins, kept after a reload', () => {
   const p = WM.newPlayer('a', 'female');
   const u = WM.UPGRADES[0];

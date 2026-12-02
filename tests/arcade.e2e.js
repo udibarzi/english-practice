@@ -139,7 +139,7 @@ const ok = (c, msg) => { n++; if (!c) { failed++; console.log('✖ ' + msg); } e
   // --- platform game, with every upgrade so all its code runs ---
   await seed({ play: 300, coins: 50, arcade: { skin: 'pink', hat: 'crown', trail: 'spark', owned: { pink: 1, crown: 1, spark: 1 }, best: {}, up: { jump_double: 1, jump_giant: 1, jump_zone: 1 } } });
   await start('jump');
-  ok(await page.locator('.g-pad button').count() === 4, 'jump: buttons for left, right, giant and jump');
+  ok(await page.locator('.g-pad button').count() === 5, 'jump: buttons for left, right, giant, down and jump');
   await page.waitForTimeout(500);
   r = await sim(150, true, true);
   ok(r.score > 800, 'jump: the bot gets far in 150 game seconds (score ' + r.score + ', ' + r.deaths + ' falls)');
@@ -152,7 +152,7 @@ const ok = (c, msg) => { n++; if (!c) { failed++; console.log('✖ ' + msg); } e
   ok(true, 'jump: the on-screen buttons take presses (score ' + x0 + ')');
   await seed({ play: 300, coins: 0 });
   await start('jump');
-  ok(await page.locator('.g-pad button').count() === 3, 'jump: no giant button without the upgrade');
+  ok(await page.locator('.g-pad button').count() === 4, 'jump: no giant button without the upgrade');
   r = await sim(60, true, true);
   ok(r.score > 150, 'jump: playable with no upgrades (score ' + r.score + ', ' + r.deaths + ' falls)');
 
@@ -180,8 +180,9 @@ const ok = (c, msg) => { n++; if (!c) { failed++; console.log('✖ ' + msg); } e
   r = await sim(40, false);
   ok(!r.over && await page.locator('#gBuffs i').count() === 3, 'jump: standing still is safe, three hearts on screen');
   r = await sim(240, true, true);
-  const lvl = await page.evaluate(() => document.querySelector('#gBuffs').textContent);
-  ok(/שלב ([2-9]|\d\d)/.test(lvl), 'jump: the bot passes the finish gate into the next level (' + lvl.trim() + ', ' + r.deaths + ' falls)');
+  const lvl = await page.evaluate(() => Arcade.run.game.peek().level);
+  ok(lvl >= 1, 'jump: the bot passes the finish gate into the next level (level ' + lvl + ', ' + r.deaths + ' falls)');
+  ok((await saved()).arcade.jump.lvl >= 1, 'jump: the furthest level is saved');
 
   // walk into the first pit on purpose: it must cost one heart and put the player back on the ground
   await seed({ play: 300, coins: 0 });
@@ -197,7 +198,35 @@ const ok = (c, msg) => { n++; if (!c) { failed++; console.log('✖ ' + msg); } e
     const p = g.peek();
     return { found: i < 9000, before, after: p.hearts, y: p.y, ground: p.ground, low };
   });
-  ok(pit.found && pit.after === pit.before - 1 && pit.ground && pit.y >= 2 && pit.low < 0, 'jump: a pit costs one heart and puts you back on the ground (' + JSON.stringify(pit) + ')');
+  ok(pit.found && pit.after === pit.before - 1 && pit.ground && pit.low < pit.y - 4, 'jump: a pit costs one heart and puts you back on the ground (' + JSON.stringify(pit) + ')');
+
+  // --- jump: worlds, the slam, swimming, a boss ---
+  await seed({ play: 300, coins: 0, arcade: { jump: { lvl: 13, gems: { 0: 7, 3: 1 } } } });
+  await page.click('.g-card[data-g="jump"]');
+  ok(await page.locator('.pick').count() === 8 && await page.locator('.pick:disabled').count() === 3, 'jump: eight worlds to pick from, the ones not reached are locked');
+  await shot('arc-worlds');
+  await page.click('.pick >> nth=2');
+  await page.click('#gsPlay');
+  let pk = await page.evaluate(() => { const g = Arcade.run.game; g.update(1 / 30); return g.peek(); });
+  ok(pk.world === 2 && pk.level === 6, 'jump: picking a world starts at its first level (' + pk.world + ', ' + pk.level + ')');
+  const slam = await page.evaluate(() => {
+    const g = Arcade.run.game;
+    g.key('jump', true); for (let i = 0; i < 8; i++) g.update(1 / 30);
+    g.key('down', true); g.update(1 / 30);
+    const mid = g.peek();
+    for (let i = 0; i < 20; i++) g.update(1 / 30);
+    return { mid: mid.pound, vy: mid.vy, end: g.peek() };
+  });
+  ok(slam.mid && slam.vy < -20 && slam.end.ground && !slam.end.pound, 'jump: down in the air slams to the ground');
+  await page.evaluate(() => Arcade.startGame('jump', { level: 12 }));
+  r = await sim(40, true, true);
+  pk = await page.evaluate(() => Arcade.run.game.peek());
+  ok(pk.wet && pk.world === 4 && pk.x > 60, 'jump: the sea world is swum through (x ' + pk.x + ')');
+  await shot('arc-sea');
+  await page.evaluate(() => Arcade.startGame('jump', { level: 2 }));
+  r = await sim(150, true, true);
+  pk = await page.evaluate(() => Arcade.run.game.peek());
+  ok(pk.level >= 3, 'jump: the bot beats the boss of world 1 and enters world 2 (level ' + pk.level + ', ' + r.deaths + ' falls)');
 
   // --- phones where WebGL is hard to start ---
   const glPage = async (mode) => {
