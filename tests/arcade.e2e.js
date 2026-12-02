@@ -139,7 +139,7 @@ const ok = (c, msg) => { n++; if (!c) { failed++; console.log('✖ ' + msg); } e
   // --- platform game, with every upgrade so all its code runs ---
   await seed({ play: 300, coins: 50, arcade: { skin: 'pink', hat: 'crown', trail: 'spark', owned: { pink: 1, crown: 1, spark: 1 }, best: {}, up: { jump_double: 1, jump_giant: 1, jump_zone: 1 } } });
   await start('jump');
-  ok(await page.locator('.g-pad button').count() === 5, 'jump: buttons for left, right, giant, down and jump');
+  ok(await page.locator('.g-pad button').count() === 6 && await page.locator('.g-pad button.hide').count() === 1, 'jump: buttons for left, right, giant, down and jump; the throw button waits hidden');
   await page.waitForTimeout(500);
   r = await sim(150, true, true);
   ok(r.score > 800, 'jump: the bot gets far in 150 game seconds (score ' + r.score + ', ' + r.deaths + ' falls)');
@@ -152,7 +152,7 @@ const ok = (c, msg) => { n++; if (!c) { failed++; console.log('✖ ' + msg); } e
   ok(true, 'jump: the on-screen buttons take presses (score ' + x0 + ')');
   await seed({ play: 300, coins: 0 });
   await start('jump');
-  ok(await page.locator('.g-pad button').count() === 4, 'jump: no giant button without the upgrade');
+  ok(await page.locator('.g-pad button').count() === 5, 'jump: no giant button without the upgrade');
   r = await sim(60, true, true);
   ok(r.score > 150, 'jump: playable with no upgrades (score ' + r.score + ', ' + r.deaths + ' falls)');
 
@@ -227,6 +227,67 @@ const ok = (c, msg) => { n++; if (!c) { failed++; console.log('✖ ' + msg); } e
   r = await sim(150, true, true);
   pk = await page.evaluate(() => Arcade.run.game.peek());
   ok(pk.level >= 3, 'jump: the bot beats the boss of world 1 and enters world 2 (level ' + pk.level + ', ' + r.deaths + ' falls)');
+
+  // --- jump: things that work together ---
+  await seed({ play: 300, coins: 0, arcade: { jump: { lvl: 30, gems: {} } } });
+  const toys = await page.evaluate(() => {
+    const res = {};
+    const begin = L => { Arcade.startGame('jump', { level: L }); return Arcade.run.game; };
+    const step = (g, n) => { for (let i = 0; i < n; i++) g.update(1 / 30); };
+    const scan = (g, test) => { for (let x = 12; x < 200; x += 6) { g.warp(x); const p = g.peek(), r = test(p); if (r) return r; } return 0; };
+    // a burrow leads to a room of stars and back
+    for (let L = 0; L < 6 && !res.room; L++) {
+      const g = begin(L), bx = scan(g, p => { const m = /in@([\d.]+)/.exec(p.burrows); return m && Number(m[1]) < 50000 ? Number(m[1]) : 0; });
+      if (!bx) continue;
+      g.warp(bx); step(g, 3);
+      const s0 = g.peek().stars;
+      g.key('down', true); g.key('down', false); step(g, 5);
+      const inside = g.peek().room;
+      g.key('right', true);
+      for (let i = 0; i < 200; i++) { const q = g.peek(), m = /out@([\d.]+)/.exec(q.burrows); if (m && Math.abs(q.x - Number(m[1])) < 0.4) break; g.key('jump', i % 30 < 12); step(g, 1); }
+      g.key('right', false); g.key('jump', false); step(g, 30);
+      const got = g.peek().stars - s0;
+      g.key('down', true); g.key('down', false); step(g, 5);
+      const p = g.peek();
+      res.room = { inside, got, out: !p.room, x: p.x, bx };
+    }
+    // the first box of a level holds an egg; the hopper takes a hit instead of a heart
+    {
+      const g = begin(1), ex = scan(g, p => { let r = 0; p.cols.split(' ').forEach((c, k) => { if (/b/.test(c) && !r) r = Math.floor(p.x) - 2 + k + 0.5; }); return r; });
+      g.warp(ex); g.key('jump', true); step(g, 14); g.key('jump', false); step(g, 40);
+      g.key('right', true); step(g, 10); g.key('right', false);
+      res.pet = g.peek().pet;
+    }
+    // jump on a roller, kick it: it breaks the brick and opens the box on the ground
+    for (let L = 0; L < 6 && !res.shell; L++) {
+      const g = begin(L), wall = scan(g, p => { let r = 0; p.cols.split(' ').forEach((c, k) => { if (/k-?\d+\/-?\d+$/.test(c) && /roller/.test(p.foes) && !r) r = Math.floor(p.x) - 2 + k; }); return r; });
+      if (!wall) continue;
+      g.warp(wall - 6.5);
+      for (let n = 0; n < 300; n++) { const p = g.peek(), m = /roller(\*?)@([\d.]+)/.exec(p.foes); if (!m || m[1]) break; const rx = Number(m[2]); if (Math.abs(rx - p.x) < 1.6 && p.ground) g.key('jump', true); g.key('right', rx > p.x + 0.3); g.key('left', rx < p.x - 0.3); step(g, 1); }
+      g.key('jump', false); g.key('left', false); g.key('right', false);
+      const m = /roller\*@([\d.]+)/.exec(g.peek().foes);
+      if (!m) { res.shell = { curled: false }; break; }
+      g.warp(Number(m[1]) - 2.5); step(g, 10);
+      const before = g.peek();
+      g.key('right', true); step(g, 14); g.key('right', false); step(g, 40);
+      const after = g.peek();
+      res.shell = { curled: true, bricksBefore: (before.cols.match(/k-?\d+\/-?\d+/g) || []).length, bricksAfter: (after.cols.match(/k-?\d+\/-?\d+/g) || []).length, rolled: /roller\*/.test(before.foes) };
+    }
+    // out of hearts: back to the flag with full hearts, and the game goes on
+    {
+      const g = begin(0);
+      let n = 0;
+      while (g.peek().falls < 1 && n++ < 20000) { const p = g.peek(); g.key('right', true); g.key('jump', false); g.update(1 / 30); if (p.x > 400) break; }
+      step(g, 60);
+      const p = g.peek();
+      res.again = { falls: p.falls, hearts: p.hearts, over: Arcade.run.over, x: p.x };
+    }
+    return res;
+  });
+  ok(toys.room && toys.room.inside && toys.room.got >= 15 && toys.room.out && Math.abs(toys.room.x - toys.room.bx - 2) < 0.2, 'jump: a burrow leads to a room of stars and back (' + JSON.stringify(toys.room) + ')');
+  ok(toys.pet === true, 'jump: the first box of a level gives the hopper to ride');
+  ok(toys.shell && toys.shell.curled && toys.shell.bricksAfter < toys.shell.bricksBefore, 'jump: a kicked roller breaks bricks (' + JSON.stringify(toys.shell) + ')');
+  ok(toys.again.falls === 1 && toys.again.hearts === 3 && !toys.again.over && toys.again.x < 30, 'jump: out of hearts means back to the flag with full hearts, not game over (' + JSON.stringify(toys.again) + ')');
 
   // --- a parent's test link ---
   await seed({ play: 0, coins: 0 });

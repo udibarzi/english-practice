@@ -568,6 +568,7 @@
       pad.className = 'g-pad';
       pad.innerHTML = '<button data-k="left" aria-label="שמאלה">' + I.left + '</button><button data-k="right" aria-label="ימינה">' + I.right + '</button><span class="sp"></span>' +
         (extra ? '<button data-k="power" class="pw" id="gPower">' + extra + '</button>' : '') +
+        (def.padAct ? '<button data-k="act" class="act hide" id="gAct" aria-label="לזרוק">✦</button>' : '') +
         (def.padDown ? '<button data-k="down" class="dn" aria-label="למטה">' + I.down + '</button>' : '') + '<button data-k="jump" class="jump" aria-label="קפיצה">' + I.up + '</button>';
       ui.appendChild(pad);
       $$('button', pad).forEach(b => {
@@ -587,6 +588,7 @@
       T, A, scene, camera, pal, fx, rnd, look: p.arcade, shadows: A.shadows, has, ui, renderer, I,
       mem: p.arcade[id] && typeof p.arcade[id] === 'object' ? p.arcade[id] : null, opt: opt || null, save,
       power(ready) { const b = $('#gPower'); if (b) b.classList.toggle('ready', !!ready); },
+      act(on) { const b = $('#gAct'); if (b) b.classList.toggle('hide', !on); },
       say(en) { try { Sfx.say(en); } catch (e) { /* no voice */ } },
       score(n) { if (n !== lastScore) { lastScore = n; elScore.textContent = n; } },
       buffs(html) { if (html !== lastBuffs) { lastBuffs = html; elBuffs.innerHTML = html; } },
@@ -719,7 +721,7 @@
     window.addEventListener('keydown', e => {
       const g = game();
       if (!g) return;
-      const k = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', ' ': 'up', g: 'power' }[e.key];
+      const k = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', ' ': 'up', g: 'power', x: 'act', f: 'act' }[e.key];
       if (!k) return;
       e.preventDefault();
       if (g.swipe) g.swipe(k);
@@ -728,7 +730,7 @@
     });
     window.addEventListener('keyup', e => {
       const g = game();
-      const k = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'jump', ArrowDown: 'down', ' ': 'jump', g: 'power' }[e.key];
+      const k = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'jump', ArrowDown: 'down', ' ': 'jump', g: 'power', x: 'act', f: 'act' }[e.key];
       if (g && g.key && k) g.key(k, false);
     });
     document.addEventListener('visibilitychange', () => { if (document.hidden) { if (A.mode === 'game') pause(); else save(); } });

@@ -22,21 +22,21 @@
   'use strict';
   const WORLDS = [
     { name: 'אחו הפרחים', ground: ['#d98f52', '#cc8346'], top: '#4fc97c', sky: ['#3fb0ff', '#aee3ff', '#eafff2'], back: ['#86dfa6', '#a9ebc0'], deco: ['#ff6b5e', '#ffd84d', '#ff8fc7'], foe: '#19c8b9', kind: 'hill', amb: { c: '#ffc2dc', vx: -0.7, vy: -0.6, s: 0.2 }, hemi: 0.62, dir: 0.75,
-      table: { walk: 3, gap: 3, stairs: 2, clouds2: 2, boxes: 3, spring: 2, tower: 2, vine: 1, drop: 1, turbo: 1, mover: 1 } },
+      table: { walk: 2, gap: 3, stairs: 2, clouds2: 2, boxes: 3, spring: 2, tower: 2, vine: 1, drop: 1, turbo: 1, mover: 1, shell: 4, bricks: 2, hidden: 2, sky: 2, burrow: 3 } },
     { name: 'ארץ הממתקים', ground: ['#ff8fba', '#ff7aad'], top: '#fff1cf', sky: ['#ff7fae', '#ffc09a', '#fff0c9'], back: ['#ffb5d3', '#ffd0e3'], deco: ['#b98cff', '#7cc8ff', '#ffffff'], foe: '#b98cff', kind: 'hill', amb: { c: '#fff3a8', vx: 0.2, vy: -0.3, s: 0.16 }, hemi: 0.66, dir: 0.7,
-      table: { walk: 2, gap: 2, bouncy: 4, boxes: 2, spring: 2, crumble: 3, tower: 2, clouds2: 1, turbo: 1, drop: 1, cannon: 1 } },
+      table: { walk: 2, gap: 2, bouncy: 4, boxes: 2, spring: 2, crumble: 3, tower: 2, clouds2: 1, turbo: 1, drop: 1, cannon: 1, shell: 3, bricks: 2, hidden: 2, sky: 2, burrow: 2, crush: 1 } },
     { name: 'מערות הבדולח', ground: ['#5a4a8c', '#51417f'], top: '#8a78d0', sky: ['#0d0a26', '#1d1650', '#3b2a7a'], back: ['#2a2060', '#3a2c7a'], deco: ['#5ce1ff', '#ff5cc8', '#9dff7a'], foe: '#ff7ad1', kind: 'spike', amb: { c: '#7cf0ff', vx: 0.1, vy: 0.25, s: 0.13 }, hemi: 0.5, dir: 0.55, roof: 9, glow: true, noSun: true,
-      table: { walk: 2, bats: 3, drop: 4, crumble: 2, mover: 2, boxes: 2, gap: 2, chimney: 1, stairs: 1 } },
+      table: { walk: 2, bats: 3, drop: 4, crumble: 2, mover: 2, boxes: 2, gap: 2, chimney: 1, stairs: 1, shell: 3, bricks: 3, hidden: 2, burrow: 2, crush: 3 } },
     { name: 'פסגות הקרח', ground: ['#7fbdf0', '#72b0e6'], top: '#ffffff', sky: ['#2f62cf', '#8fc8ff', '#e8f7ff'], back: ['#bfe0ff', '#dceeff'], deco: ['#5ce1ff', '#ffffff', '#b98cff'], foe: '#5c8bff', kind: 'cone', amb: { c: '#ffffff', vx: -0.9, vy: -1.6, s: 0.17 }, hemi: 0.7, dir: 0.7, ice: true,
-      table: { walk: 2, icicle: 3, tower: 3, chimney: 2, lift: 2, gap: 2, stairs: 2, boxes: 1, spring: 1, drop: 1 } },
+      table: { walk: 2, icicle: 3, tower: 3, chimney: 2, lift: 2, gap: 2, stairs: 2, boxes: 1, spring: 1, drop: 1, shell: 3, bricks: 1, hidden: 1, sky: 2, burrow: 2, crush: 1 } },
     { name: 'ים הבועות', ground: ['#e0b877', '#d4aa68'], top: '#f5dfa5', sky: ['#0b4f9e', '#1f86d6', '#5fd0e6'], back: ['#1f9e8a', '#27b39c'], deco: ['#ff6b8a', '#ffb347', '#b98cff'], foe: '#ff8fc7', kind: 'weed', amb: { c: '#e8fbff', vx: 0.1, vy: 1.3, s: 0.2 }, hemi: 0.68, dir: 0.6, water: true, noSun: true,
-      table: { swim: 3, reef: 3, tunnel: 3, fish: 2, wbox: 2, trench: 2 } },
+      table: { swim: 3, reef: 3, tunnel: 3, fish: 2, wbox: 2, trench: 2, hidden: 2, bricks: 1 } },
     { name: 'הר הגעש', ground: ['#4a3b47', '#40323d'], top: '#6b5560', sky: ['#2a0d14', '#8c2a1c', '#ff8a3c'], back: ['#3a2530', '#55303a'], deco: ['#ff7a2a', '#ffd84d', '#8a8a99'], foe: '#ff5a3c', kind: 'cone', amb: { c: '#ffb347', vx: 0.3, vy: 1.6, s: 0.14 }, hemi: 0.6, dir: 0.7, lava: true,
-      table: { walk: 2, gap: 2, fire: 4, lift: 2, crumble: 2, mover: 2, spring: 1, boxes: 1, drop: 1, tower: 1, chimney: 1 } },
+      table: { walk: 2, gap: 2, fire: 4, lift: 2, crumble: 2, mover: 2, spring: 1, boxes: 1, drop: 1, tower: 1, chimney: 1, shell: 3, bricks: 2, hidden: 1, burrow: 2, crush: 3 } },
     { name: 'ממלכת העננים', ground: ['#ffffff', '#eef2ff'], top: '#ffd76a', sky: ['#5a7dff', '#ffb0d0', '#fff3c4'], back: ['#ffffff', '#ffe6f2'], deco: ['#ffd84d', '#ff8fc7', '#7cc8ff'], foe: '#ffb347', kind: 'cloud', amb: { c: '#fff7c9', vx: 0.5, vy: 0.2, s: 0.15 }, hemi: 0.7, dir: 0.65,
-      table: { draft: 3, vine: 2, cannon: 3, mover: 3, crumble: 2, tower: 2, gap: 2, bats: 2, lift: 2, boxes: 1, drop: 1 } },
+      table: { draft: 3, vine: 2, cannon: 3, mover: 3, crumble: 2, tower: 2, gap: 2, bats: 2, lift: 2, boxes: 1, drop: 1, shell: 2, hidden: 2, sky: 3, burrow: 2 } },
     { name: 'חלל הכוכבים', ground: ['#6d62a8', '#62579c'], top: '#3fd4ba', sky: ['#05030f', '#17104a', '#52349f'], back: ['#ff8fc7', '#7cc8ff'], deco: ['#ffe45c', '#ff5cc8', '#5ce1ff'], foe: '#9dff7a', kind: 'planet', amb: { c: '#ffffff', vx: -0.15, vy: 0, s: 0.16 }, hemi: 0.55, dir: 0.75, grav: 0.6, glow: true,
-      table: { gap: 3, mover: 2, bats: 3, chimney: 2, cannon: 2, clouds2: 2, boxes: 2, walk: 1, crumble: 2, tower: 1, drop: 1, lift: 1 } },
+      table: { gap: 3, mover: 2, bats: 3, chimney: 2, cannon: 2, clouds2: 2, boxes: 2, walk: 1, crumble: 2, tower: 1, drop: 1, lift: 1, shell: 3, bricks: 2, hidden: 2, burrow: 2, crush: 2 } },
   ];
   const NW = WORLDS.length, PER = 3;
   const cleanMem = m => { const o = m && typeof m === 'object' ? m : {}; if (!(o.lvl >= 0)) o.lvl = 0; if (!o.gems || typeof o.gems !== 'object') o.gems = {}; return o; };
@@ -122,6 +122,7 @@
     const mWind = new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.16, depthWrite: false });
     const mDoor = new T.MeshStandardMaterial({ color: '#ffd84d', transparent: true, opacity: 0.6, emissive: C('#ffb300'), emissiveIntensity: 0.7 });
     const mGold = mat('#ffd84d', { metalness: 0.5, roughness: 0.3 });
+    const mBrick = mat('#e2854a', { roughness: 0.9 }), mShell = mat('#3fbf6f', { roughness: 0.3 }), mSwitch = mat('#5c8bff', { roughness: 0.3, emissive: C('#2f5fe0'), emissiveIntensity: 0.5 });
     const gSlime = new T.SphereGeometry(0.46, 18, 12, 0, 6.2832, 0, 1.5708), gRound = new T.SphereGeometry(0.4, 16, 12), gEye = new T.SphereGeometry(0.1, 10, 8), gPupil = new T.SphereGeometry(0.05, 8, 6), gCone = new T.ConeGeometry(0.13, 0.3, 6);
     const gWing = new T.ConeGeometry(0.32, 0.6, 3), gCyl = new T.CylinderGeometry(0.5, 0.5, 1, 12);
     const sh = new T.Shape();
@@ -148,8 +149,8 @@
 
     // ----- the land -----
     const cols = [];
-    const enemies = [], stars = [], springs = [], portals = [], pops = [], rides = [], items = [], pads = [], flags = [], vines = [], drafts = [], cannons = [], bosses = [], tips = [], hints = [];
-    let made = 0, hcur = 3, genLevel = startLevel, genW = 0, genStage = 0, lr = rnd, lvStart = 0, lvLen = 110, bigIdx = 0, gateMade = false, zoneMade = false, waterTop = 0, powersGiven = 0, lastKind = '';
+    const enemies = [], stars = [], springs = [], portals = [], pops = [], rides = [], items = [], pads = [], flags = [], vines = [], drafts = [], cannons = [], bosses = [], tips = [], hints = [], switches = [], shots = [], checks = [], burrows = [];
+    let made = 0, hcur = 3, genLevel = startLevel, genW = 0, genStage = 0, lr = rnd, lvStart = 0, lvLen = 110, bigIdx = 0, gateMade = false, zoneMade = false, checkMade = false, eggMade = false, waterTop = 0, powersGiven = 0, lastKind = '', swT = 0, swTick = 0;
     const range = (a, b) => { const r = []; for (let y = a; y <= b; y++) r.push(y); return r; };
     function decor(c, w) {
       const d = new T.Group(), k = rnd(), dm = M(w).deco, i = c.i;
@@ -180,7 +181,7 @@
       const i = made++, opt = o || {}, w = genW, Wd = WORLDS[w], m = M(w);
       const c = { i, h, pit: !!opt.pit, plats: opt.plats ? opt.plats.slice() : [], cracks: opt.cracks || null, pm: {}, box: null, parts: [], zone: !!opt.zone, w, L: genLevel,
         roof: opt.roof !== undefined ? opt.roof : (Wd.roof && !opt.zone ? h + Wd.roof : null), water: Wd.water ? waterTop : null, bouncy: !!opt.bouncy, wall: !!opt.wall, bump: 0,
-        kill: h - (opt.pit && Wd.lava ? 1.6 : 7) };
+        kill: h - (opt.pit && Wd.lava ? 1.6 : 7), bricks: opt.bricks ? opt.bricks.slice() : [] };
       const depth = c.zone ? 6.4 : 3;
       if (!c.pit) {
         let gm = i % 2 ? m.gb : m.ga, tm = m.top;
@@ -205,14 +206,21 @@
         if (cracked) { const x1 = mesh(gBox, mInk, 0, 0, 0.51, pm, false); x1.scale.set(0.9, 0.07, 0.02); x1.rotation.z = 0.7; const x2 = mesh(gBox, mInk, 0, 0, 0.51, pm, false); x2.scale.set(0.9, 0.07, 0.02); x2.rotation.z = -0.7; }
         c.parts.push(pm); c.pm[y] = pm;
       }
-      if (opt.box) {
+      for (const y of c.bricks) {
+        const bm = mesh(gBox, mBrick, i + 0.5, y + 0.5, 0, scene); bm.scale.set(0.98, 0.98, 2.2); bm.receiveShadow = true;
+        mesh(gBox, mInk, 0, 0.17, 0.5, bm, false).scale.set(1, 0.05, 0.03); mesh(gBox, mInk, 0, -0.17, 0.5, bm, false).scale.set(1, 0.05, 0.03);
+        mesh(gBox, mInk, (i + y) % 2 ? 0.2 : -0.2, 0, 0.5, bm, false).scale.set(0.05, 0.3, 0.03);
+        c.parts.push(bm); c.pm['b' + y] = bm;
+      }
+      if (opt.box !== undefined && opt.box !== null) {      // a box may sit at height 0
         const g = new T.Group();
         const b = mesh(gBox, mGift, 0, 0, 0, g); b.scale.set(0.94, 0.94, 1.6);
         mesh(gBox, mRibbon, 0, 0, 0, g, false).scale.set(0.2, 0.97, 1.63);
         mesh(gBox, mRibbon, 0, 0, 0, g, false).scale.set(0.97, 0.2, 1.63);
         g.position.set(i + 0.5, opt.box + 0.5, 0);
         scene.add(g);
-        c.box = { y: opt.box, used: false, g, body: b, bump: 0, gate: opt.gate || null, power: opt.power || '' };
+        c.box = { y: opt.box, used: false, g, body: b, bump: 0, gate: opt.gate || null, power: opt.power || '', inv: !!opt.inv };
+        g.visible = !opt.inv;
         c.parts.push(g);
       }
       cols[i] = c;
@@ -239,6 +247,19 @@
         const ic = mesh(gPeak, mIce, 0, 0.45, 0, g, false); ic.scale.set(0.34, 0.9, 0.34); ic.rotation.z = Math.PI;
       } else if (kind === 'spark') {
         mesh(gGem, mFire, 0, 0.35, 0, g, false).scale.set(1, 1.3, 1);
+      } else if (kind === 'crusher') {
+        mesh(gBox, mRock, 0, 0.65, 0, g).scale.set(1.4, 1.3, 1.6);
+        const lids = [];
+        for (const sx of [-1, 1]) { const ey = mesh(gBox, mWhite, sx * 0.32, 0.72, 0.81, g, false); ey.scale.set(0.3, 0.3, 0.04); mesh(gBox, mInk, sx * 0.32, 0.68, 0.84, g, false).scale.set(0.12, 0.14, 0.04); lids.push(ey); }
+        mesh(gBox, mInk, 0, 0.3, 0.81, g, false).scale.set(0.5, 0.07, 0.04);
+        g.userData.lids = lids;
+      } else if (kind === 'roller') {
+        mesh(gRound, mShell, 0, 0.4, 0, g).scale.set(1.05, 1, 1.05);
+        mesh(gBox, mGold, 0, 0.4, 0, g, false).scale.set(0.86, 0.1, 0.86);
+        const head = new T.Group();
+        mesh(gRound, fm, 0.42, 0.34, 0, head, false).scale.setScalar(0.55);
+        for (const sx of [-1, 1]) { mesh(gEye, mWhite, 0.56, 0.42, sx * 0.1, head, false).scale.setScalar(0.8); mesh(gPupil, mInk, 0.62, 0.42, sx * 0.1, head, false); }
+        g.add(head); g.userData.head = head;
       } else {
         const body = kind === 'spike' ? mSpike : (kind === 'jumper' ? mJumper : fm);
         mesh(gSlime, body, 0, 0, 0, g).scale.set(1, kind === 'jelly' ? 1.25 : 0.95, 1);
@@ -248,8 +269,8 @@
       }
       g.position.set(x, y, 0);
       scene.add(g);
-      const still = kind === 'fire' || kind === 'jelly' || kind === 'icicle' || lo === hi;
-      const e = { x, y, base: y, kind, g, vx: still ? 0 : -(kind === 'bat' ? 2 : 1.4) - lr() * 0.8, lo, hi, alive: true, t: lr() * 6, fall: -1 };
+      const still = kind === 'fire' || kind === 'jelly' || kind === 'icicle' || kind === 'crusher' || lo === hi;
+      const e = { x, y, base: y, kind, g, vx: still ? 0 : -(kind === 'bat' ? 2 : 1.4) - lr() * 0.8, lo, hi, alive: true, t: lr() * 6, fall: -1, ball: false, safe: 0, hits: 0, vy: 0, st: 0, t2: 0 };
       enemies.push(e);
       return e;
     }
@@ -277,7 +298,15 @@
     const land = n => flat(n + (WORLDS[genW].grav ? 3 : 0));
     function flat(n, o) { const from = made; for (let k = 0; k < n; k++) addCol(hcur, o); return from; }
     function foeKind(d) { const r = lr(); return r < d * 0.3 ? 'spike' : (r < d * 0.3 + 0.25 && d > 0.15 ? 'jumper' : 'slime'); }
-    function boxPower() { powersGiven++; if (powersGiven === 1) return 'shield'; const r = lr(); return r < 0.3 ? ['shield', 'magnet', 'heart'][Math.floor(lr() * 3)] : ''; }
+    function boxPower() { powersGiven++; if (powersGiven === 1) return 'flower'; const r = lr(); return r < 0.2 ? 'flower' : (r < 0.3 ? 'shield' : (r < 0.4 ? 'magnet' : (r < 0.5 ? 'heart' : (r < 0.66 ? 'multi' : '')))); }
+    function vineMesh(x, y0, H) {
+      const g = new T.Group();
+      mesh(gCyl, mLeaf, 0, H / 2, 0, g, false).scale.set(0.16, H + 0.6, 0.16);
+      for (let k = 1; k < H; k++) mesh(gBall, mLeaf, (k % 2 ? 0.2 : -0.2), k, 0.1, g, false).scale.set(0.24, 0.1, 0.16);
+      g.position.set(x, y0, 0.9);
+      scene.add(g);
+      return g;
+    }
     const tip = (x, key, text, sub) => tips.push({ x, key, text, sub });
     const highRoof = () => (WORLDS[genW].roof ? { roof: hcur + 16 } : null);
     const withRoof = (o) => { if (WORLDS[genW].roof) o.roof = hcur + 16; return o; };
@@ -454,6 +483,87 @@
         for (let k = 0; k < w; k++) star(a + k + 0.5, hcur + 2.6);
         flat(4);
       },
+      /** A creature that curls into a ball: kick it through the bricks into the gift on the ground. */
+      shell() {
+        const a = made;
+        for (let k = 0; k < 14; k++) addCol(hcur, k === 8 ? { bricks: [hcur, hcur + 1] } : (k === 11 ? { box: hcur, power: ['flower', 'heart', 'shield'][Math.floor(lr() * 3)] } : null));
+        enemy(a + 4.5, hcur, 'roller', a + 0.6, a + 7.4);
+        star(a + 8.5, hcur + 3.2); star(a + 9.5, hcur + 1.2); star(a + 10.5, hcur + 1.2);
+        tip(a - 2, 'shell', 'כדור שריון!', 'לקפוץ עליו ואז לבעוט בו');
+      },
+      /** A wall of bricks and a magic button that turns bricks into stars for a short time. */
+      bricks() {
+        const a = flat(3, { bare: true });
+        const g = new T.Group();
+        mesh(gCyl, mSwitch, 0, 0.16, 0, g).scale.set(0.9, 0.32, 0.9);
+        mesh(gCyl, mGold, 0, 0.03, 0, g, false).scale.set(1.1, 0.08, 1.1);
+        g.position.set(a + 1.5, hcur, 0);
+        scene.add(g);
+        switches.push({ x: a + 1.5, y: hcur, g, down: 0 });
+        for (let k = 0; k < 5; k++) addCol(hcur, { bricks: range(hcur, hcur + 2), bare: true });
+        tip(a - 2, 'switch', 'כפתור קסם!', 'לדרוך עליו: הלבנים הופכות לכוכבים');
+        flat(2);
+      },
+      /** Sleepy stones over the path: they fall when you walk under. */
+      crush(d) {
+        const a = flat(11);
+        enemy(a + 3.5, hcur + 4.2, 'crusher', a + 3.5, a + 3.5);
+        if (d > 0.25) enemy(a + 7.5, hcur + 4.2, 'crusher', a + 7.5, a + 7.5);
+        for (let k = 2; k < 9; k++) star(a + k + 0.5, hcur + 1.2);
+      },
+      /** A burrow: stand on it and press down. It leads to a room under the ground, full of stars. */
+      burrow() {
+        const a = flat(6, { bare: true });
+        const hole = (x, y, up) => {
+          const g = new T.Group();
+          const ring = mesh(new T.TorusGeometry(0.55, 0.16, 8, 20), mTrunk, 0, 0.1, 0, g, false); ring.rotation.x = Math.PI / 2;
+          mesh(gCyl, mInk, 0, 0.06, 0, g, false).scale.set(1, 0.1, 1);
+          const ar = mesh(gPeak, mArrow, 0, 1.5, 0, g, false); ar.scale.set(0.28, 0.5, 0.12); if (!up) ar.rotation.z = Math.PI;
+          g.position.set(x, y, 0);
+          scene.add(g);
+          return { g, ar };
+        };
+        // the room is built far away on the same row of columns
+        const sm = made, sh = hcur, sw = genW, base = 60000 + roomN++ * 60;
+        made = base; hcur = 3; genW = 2;
+        addCol(hcur + 14, { bare: true, roof: null });
+        const r = made, kind = Math.floor(lr() * 3);
+        for (let k = 0; k < 20; k++) {
+          const o = { bare: true, roof: hcur + 8 };
+          if (kind === 0 && k >= 8 && k <= 12) o.bricks = [hcur + 3];
+          if (kind === 1 && k >= 6 && k <= 13 && k % 2 === 0) o.bricks = range(hcur, hcur + 1);
+          if (kind === 2 && (k === 6 || k === 10 || k === 14)) { o.box = hcur + 3; o.power = k === 10 ? 'heart' : 'multi'; }
+          addCol(hcur, o);
+        }
+        addCol(hcur + 14, { bare: true, roof: null });
+        for (let k = 3; k <= 16; k++) { if (kind !== 1 || k % 2) star(r + k + 0.5, hcur + 1.2); if (kind === 0 && k >= 8 && k <= 12) gem(r + k + 0.5, hcur + 4.6); else if (kind !== 2 || (k !== 6 && k !== 10 && k !== 14)) star(r + k + 0.5, hcur + 2.6); }
+        if (kind === 1) for (let k = 6; k <= 13; k += 2) gem(r + k + 0.5, hcur + 3.2);
+        const ex = hole(r + 18.5, hcur, true);
+        burrows.push({ x: r + 18.5, y: hcur, g: ex.g, ar: ex.ar, exit: true, base });
+        made = sm; hcur = sh; genW = sw;
+        const en = hole(a + 2.5, hcur, false);
+        burrows.push({ x: a + 2.5, y: hcur, g: en.g, ar: en.ar, to: { x: r + 1.5, y: 3 }, back: { x: a + 4.5, y: hcur }, base });
+        tip(a - 2, 'burrow', 'מחילה סודית!', 'לעמוד עליה וללחוץ על הכפתור למטה');
+      },
+      /** A gift box nobody can see: the star under it gives it away. */
+      hidden() {
+        const a = made;
+        for (let k = 0; k < 7; k++) addCol(hcur, k === 3 ? { box: hcur + 3, power: lr() < 0.5 ? 'multi' : 'flower', inv: true } : null);
+        star(a + 3.5, hcur + 2.5);
+      },
+      /** A box that grows a vine up to a road of clouds full of stars. */
+      sky(d) {
+        const a = made, top = hcur + 11;
+        for (let k = 0; k < 18; k++) {
+          const o = {};
+          if (k === 2) { o.box = hcur + 3; o.power = 'vine'; }
+          if (k === 2 || (k >= 4 && k <= 15)) o.plats = [top];
+          const c = addCol(hcur, o);
+          if (k === 2) c.box.vine = { x: a + 3.5, y0: hcur + 0.3, H: 12 };
+        }
+        for (let k = 4; k <= 15; k++) { if (k % 3 === 0) gem(a + k + 0.5, top + 2.2); else star(a + k + 0.5, top + 2.2); }
+        enemy(a + 9.5, hcur, foeKind(d), a + 5.6, a + 16.4);
+      },
       // --- under water ---
       swim(d) {
         const a = flat(9);
@@ -566,20 +676,37 @@
       bosses.push({ x: a + 12, y: hcur, base: hcur, vy: 0, vx: 0, hp, max: hp, t: 1.4, inv: 0, lo: a + 3.5, hi: a + 15.4, g, door, awake: false, dead: false, w: genW, wake: a + 2.5 });
       flat(2, { bare: true });
     }
+    /** The end of a level: stairs and a star pole. The higher you touch the pole, the bigger the prize. */
     function finish() {
+      const base = hcur;
+      flat(3, { bare: true });
+      for (let k = 1; k <= 4; k++) addCol(base + k, { bare: true });
+      addCol(base + 4, { bare: true });
       const a = flat(9, { bare: true });
       const g = new T.Group();
-      RAINBOW.forEach((c, j) => { mesh(new T.TorusGeometry(2.6 - j * 0.2, 0.12, 8, 32, Math.PI), mat(c, { emissive: C(c), emissiveIntensity: 0.5 }), 0, 0, 0, g, false); });
-      g.position.set(a + 5, hcur, 0);
+      mesh(gCyl, mWhite, 0, 4.5, 0, g, false).scale.set(0.16, 9, 0.16);
+      mesh(gStar, mStar, 0, 9.3, 0, g, false).scale.setScalar(2);
+      RAINBOW.forEach((c, j) => { mesh(new T.TorusGeometry(1.5 - j * 0.14, 0.09, 8, 28, Math.PI), mat(c, { emissive: C(c), emissiveIntensity: 0.5 }), 3.2, 0, 0, g, false); });
+      const banner = mesh(gBox, mRibbon, 0.5, 8.4, 0, g, false); banner.scale.set(0.9, 0.6, 0.06);
+      g.position.set(a + 1.5, base, 0);
       scene.add(g);
-      flags.push({ x: a + 5, g, done: false, L: genLevel });
-      for (let k = 0; k < 5; k++) star(a + 3 + k, hcur + 1.3 + Math.sin(k / 4 * Math.PI) * 1.2);
+      flags.push({ x: a + 1.5, base, g, banner, done: false, L: genLevel });
+      for (let k = 0; k < 4; k++) star(a + 0.2 + k * 0.4, base + 6.4 - k * 0.5);
+    }
+    function checkpoint() {
+      const a = flat(5, { bare: true });
+      const g = new T.Group();
+      mesh(gCyl, mWhite, 0, 1.2, 0, g, false).scale.set(0.1, 2.4, 0.1);
+      const fl = mesh(gBox, mUsed, 0.4, 2, 0, g, false); fl.scale.set(0.8, 0.5, 0.05);
+      g.position.set(a + 2.5, hcur, 0);
+      scene.add(g);
+      checks.push({ x: a + 2.5, y: hcur, g, fl, done: false });
     }
     function beginLevel() {
       genW = Math.floor(genLevel / PER) % NW; genStage = genLevel % PER;
       lr = WMx.rng(7919 * (genLevel + 1) + 13);
       lvStart = made; lvLen = 160 + genStage * 20 + Math.min(40, Math.floor(genLevel / (NW * PER)) * 20);
-      bigIdx = 0; gateMade = false; zoneMade = false; lastKind = '';
+      bigIdx = 0; gateMade = false; zoneMade = false; checkMade = false; eggMade = false; lastKind = '';
       waterTop = hcur + 11;
       flat(made ? 7 : 11, { bare: true });
     }
@@ -588,7 +715,9 @@
       if (prog >= lvLen) { if (genStage === PER - 1) arena(); finish(); genLevel++; beginLevel(); return; }
       const d = Math.min(1, 0.08 + genW * 0.09 + genStage * 0.06 + Math.floor(genLevel / (NW * PER)) * 0.35);
       if (bigIdx < 3 && prog >= lvLen * (0.18 + bigIdx * 0.27)) { secret(bigIdx++); return; }
+      if (!eggMade && prog >= lvLen * 0.1) { eggMade = true; const a = made; for (let k = 0; k < 6; k++) addCol(hcur, k === 3 ? withRoof({ box: hcur + 3, power: 'egg' }) : highRoof()); star(a + 3.5, hcur + 1.3); return; }
       if (!gateMade && prog >= lvLen * 0.4) { gateMade = true; wordGate(); return; }
+      if (!checkMade && prog >= lvLen * 0.52) { checkMade = true; checkpoint(); return; }
       if (has.zone && !zoneMade && prog >= lvLen * 0.6 && !Wd.water && !Wd.roof) { zoneMade = true; zonePiece(); return; }
       let total = 0, name = '';
       for (const k in Wd.table) if (k !== lastKind) total += Wd.table[k];
@@ -604,9 +733,11 @@
     // ----- the player -----
     const P = { x: 2.5, y: hcur, vx: 0, vy: 0, ground: false, face: 1, air: 0, coyote: 0, giant: 0, charge: 1, dead: false, z: 0, lane: 0, phase: 0, size: 1, safe: { x: 2.5, y: hcur }, blink: 0, best: 2.5,
       hearts: 3, shield: false, magnet: 0, boost: 0, chain: 0, sq: 0, on: null, runT: 0, level: startLevel,
-      wallT: 0, wallSide: 0, lock: 0, kick: 0, pound: false, climb: null, fly: 0, can: null, cut: false, stroke: 0, wet: false, glide: false };
+      wallT: 0, wallSide: 0, lock: 0, kick: 0, pound: false, climb: null, fly: 0, can: null, cut: false, stroke: 0, wet: false, glide: false,
+      pet: false, flut: 0, room: null, power: '', jn: 0, jy: -99, landT: -9, flip: 0, check: { x: 2.5, y: hcur }, deadT: 0, falls: 0 };
     const keys = { left: false, right: false, jump: false, down: false };
     const seen = {}, gotBig = {};
+    let AX = 2.5, roomN = 0, beatT = 0, beatN = 0;
     let wantJump = 0, starsN = 0, points = 0, time = 0, shake = 0, zone = null, zk = 0, asked = null, trailT = 0, dist = 14, freeze = 0, firstDrawn = 0, windT = 0;
     const cam = { x: 2.5, y: hcur + 2 };
     pal.position.set(P.x, P.y, 0);
@@ -616,6 +747,20 @@
     mesh(new T.SphereGeometry(0.8, 16, 8, 0, 6.2832, 0, 1.2), mRibbon, 0, 1.55, 0, brolly, false).scale.set(1, 0.6, 1);
     mesh(gBox, mInk, 0, 1.3, 0, brolly, false).scale.set(0.05, 0.9, 0.05);
     brolly.visible = false; pal.add(brolly);
+    // the hopper: a friend to ride. It flutters in the air, gulps small enemies and takes one hit for you.
+    const petM = new T.Group(), mPet = mat('#3fd4ba', { roughness: 0.4 }), mPetB = mat('#fff1cf', { roughness: 0.6 });
+    mesh(gBall, mPet, 0, 0.42, 0, petM).scale.set(0.5, 0.42, 0.42);
+    mesh(gBall, mPetB, 0.08, 0.34, 0, petM, false).scale.set(0.4, 0.3, 0.36);
+    mesh(gBall, mPet, 0.42, 0.74, 0, petM, false).scale.setScalar(0.3);
+    mesh(gBall, mJumper, 0.68, 0.7, 0, petM, false).scale.set(0.16, 0.1, 0.16);
+    for (const sx of [-1, 1]) {
+      mesh(gEye, mWhite, 0.56, 0.86, sx * 0.14, petM, false).scale.setScalar(1.2); mesh(gPupil, mInk, 0.64, 0.87, sx * 0.14, petM, false).scale.setScalar(1.3);
+      mesh(gPeak, mPet, 0.3, 1.08, sx * 0.14, petM, false).scale.set(0.09, 0.3, 0.09);
+      mesh(gBall, mJumper, 0.05, 0.05, sx * 0.2, petM, false).scale.set(0.2, 0.08, 0.13);
+    }
+    mesh(gBall, mPet, -0.5, 0.42, 0, petM, false).scale.set(0.22, 0.14, 0.14);
+    petM.visible = false; scene.add(petM);
+    let stray = null;
 
     const solid = (tx, ty) => {
       if (tx < 0) return true;
@@ -624,9 +769,18 @@
       if (!c.pit && ty < c.h) return true;      // a pit has nothing to stand on, however deep
       if (c.wall) return true;
       if (c.roof !== null && ty >= c.roof) return true;
-      if (c.box && c.box.y === ty && !c.box.broken) return true;
+      if (c.box && c.box.y === ty && !c.box.broken && !c.box.inv) return true;
+      if (swT <= 0 && c.bricks.indexOf(ty) >= 0) return true;
       return c.plats.indexOf(ty) >= 0;
     };
+    function breakBrick(c, y) {
+      c.bricks.splice(c.bricks.indexOf(y), 1);
+      const m = c.pm['b' + y];
+      if (m) { scene.remove(m); c.parts.splice(c.parts.indexOf(m), 1); }
+      fx.burst({ x: c.i + 0.5, y: y + 0.5, z: 0 }, 0xe2854a, 14, 6);
+      points += 2;
+      Sfx.hit(); Sfx.tone(180, 0, 0.1, 'square', 0.05, 90);
+    }
     function breakTile(c, y) {
       c.plats.splice(c.plats.indexOf(y), 1);
       if (c.pm[y]) { scene.remove(c.pm[y]); c.parts.splice(c.parts.indexOf(c.pm[y]), 1); }
@@ -638,12 +792,18 @@
       if (P.giant > 0 && !b.gate) {
         b.broken = true; scene.remove(b.g);
         fx.burst({ x: c.i + 0.5, y: b.y + 0.5, z: 0 }, 0xffd84d, 14, 5);
-        if (!b.used) { starsN += 3; charge(3); if (b.power) item(c.i + 0.5, b.y + 0.6, b.power); }
+        if (!b.used) { starsN += 3; charge(3); if (b.power && b.power !== 'multi' && b.power !== 'vine' && b.power !== 'egg') item(c.i + 0.5, b.y + 0.6, b.power); }
         Sfx.hit();
         return;
       }
       b.bump = 1;
       if (b.used) { Sfx.tap(); return; }
+      if (b.power === 'multi' && !(b.n === 1 || (b.until && time > b.until))) {     // a box of many stars: keep hitting it
+        if (!b.n) { b.n = 8; b.until = time + 4; }
+        b.n--; starsN++; charge(1); Sfx.coin();
+        pops.push({ m: mesh(gStar, mStar, c.i + 0.5, b.y + 1.1, 0, scene, false), t: 0 });
+        return;
+      }
       b.used = true; b.body.material = mUsed;
       if (b.gate) {
         const q = b.gate.q, ok = b.gate.k === q.correct;
@@ -653,24 +813,94 @@
         asked = null;
         return;
       }
-      if (b.power) { item(c.i + 0.5, b.y + 1.6, b.power); Sfx.power(); return; }
+      if (b.power === 'multi') { starsN++; Sfx.coin(); return; }
+      if (b.power === 'vine') {
+        const v = b.vine, g = vineMesh(v.x + 0.3, v.y0, v.H);
+        g.scale.y = 0.02;
+        vines.push({ x: v.x, y0: v.y0, y1: v.y0 + v.H + 0.05, g, grow: 0 });
+        Sfx.power(); Sfx.tone(262, 0, 0.7, 'triangle', 0.08, 1047);
+        ctx.toast('גפן לשמיים!', 'gold', 'להחזיק קפיצה כדי לטפס');
+        return;
+      }
+      if (b.power === 'egg' && P.pet) { starsN += 5; Sfx.coin(); pops.push({ m: mesh(gStar, mStar, c.i + 0.5, b.y + 1.1, 0, scene, false), t: 0 }); return; }
+      if (b.power) { item(c.i + 0.5, b.y + 1.6, b.power, b.power === 'heart'); Sfx.power(); return; }
       starsN += 3; charge(3);
       Sfx.coin();
       pops.push({ m: mesh(gStar, mStar, c.i + 0.5, b.y + 1.1, 0, scene, false), t: 0 });
     }
-    function item(x, y, kind) {
+    function item(x, y, kind, walk) {
       let m;
       if (kind === 'heart') m = mesh(gHeart, mHeart, x, y, 0, scene, false);
+      else if (kind === 'egg') { m = mesh(gBall, mPetB, x, y, 0, scene, false); m.scale.set(0.3, 0.4, 0.3); mesh(gBall, mPet, 0, 0.3, 0.7, m, false).scale.setScalar(0.35); }
+      else if (kind === 'flower') {
+        m = new T.Group();
+        mesh(gBall, mFire, 0, 0, 0, m, false).scale.setScalar(0.16);
+        for (let k = 0; k < 5; k++) { const a = k / 5 * 6.283; mesh(gBall, mRibbon, Math.cos(a) * 0.24, Math.sin(a) * 0.24, 0, m, false).scale.set(0.15, 0.15, 0.08); }
+        m.position.set(x, y, 0); scene.add(m);
+      }
       else if (kind === 'shield') m = mesh(new T.SphereGeometry(0.36, 16, 12), mBubble, x, y, 0, scene, false);
       else { m = new T.Group(); const u = mesh(new T.TorusGeometry(0.28, 0.1, 8, 16, Math.PI), mat('#ff4d6d'), 0, 0, 0, m, false); u.rotation.z = Math.PI; m.position.set(x, y, 0); scene.add(m); }
-      items.push({ x, y, kind, m, t: 0 });
+      items.push({ x, y, kind, m, t: 0, walk: walk ? 2.4 : 0, vy: 6 });
     }
     function charge(n) { if (has.giant && P.giant <= 0) { P.charge = Math.min(1, P.charge + n / 14); ctx.power(P.charge >= 1); } }
     function die() {
       if (P.dead) return;
-      P.dead = true; P.vy = 11; shake = 0.4;
+      P.dead = true; P.vy = 11; shake = 0.4; P.deadT = 1.3; P.falls++;
       Sfx.lose();
-      ctx.over();
+    }
+    /** Out of hearts: start again from the last flag, with full hearts. The clock is the only cost. */
+    function restart() {
+      P.dead = false; P.hearts = 3; P.x = P.check.x; P.y = P.check.y; P.vx = 0; P.vy = 0; P.blink = 2.2; P.on = null; P.z = 0; P.pound = false; P.fly = 0; P.can = null; P.climb = null;
+      P.safe = { x: P.x, y: P.y }; zone = null; setPower(''); P.room = null; P.pet = false; stray = null;
+      cam.x = P.x; cam.y = P.y;
+      for (const b of bosses) if (b.awake && !b.dead) { b.awake = false; b.x = b.hi - 3; b.y = b.base; b.vy = 0; b.t = 1.4; b.hp = b.max; }
+      pal.rotation.set(0, Math.PI / 2, 0);
+      ctx.toast('מתחילים שוב מהדגל', 'bad');
+    }
+    function ridePet() {
+      P.pet = true; stray = null; P.flut = 0.7;
+      Sfx.power(); Sfx.tone(392, 0, 0.1, 'triangle', 0.08); Sfx.tone(523, 0.1, 0.1, 'triangle', 0.08); Sfx.tone(659, 0.2, 0.2, 'triangle', 0.08);
+      fx.burst({ x: P.x, y: P.y + 0.5, z: P.z }, 0x3fd4ba, 18, 5);
+      if (!seen.pet) { seen.pet = 1; ctx.toast('קפצון!', 'gold', 'להחזיק קפיצה באוויר כדי לרפרף'); }
+    }
+    /** Hit while riding: the hopper runs off scared. Catch it to ride again. */
+    function dropPet() {
+      P.pet = false;
+      stray = { x: P.x, y: P.y, vx: P.face * 6, vy: 8, t: 6 };
+      Sfx.tone(880, 0, 0.3, 'square', 0.06, 220);
+    }
+    /** Into a burrow and out of it. */
+    function warpTo(x, y) {
+      P.x = x; P.y = y; P.vx = P.vy = 0; P.safe = { x, y }; P.on = null; cam.x = x; cam.y = y;
+      Sfx.tone(520, 0, 0.35, 'triangle', 0.09, 130);
+      fx.burst({ x, y: y + 0.5, z: 0 }, 0xffffff, 18, 5);
+    }
+    function leaveRoom(base) {
+      for (let i = base; i < base + 24; i++) { const c = cols[i]; if (c) { c.parts.forEach(m => scene.remove(m)); c.parts = []; } }
+      for (let i = stars.length - 1; i >= 0; i--) if (stars[i].x > 50000) { scene.remove(stars[i].m); stars.splice(i, 1); }
+      for (let i = items.length - 1; i >= 0; i--) if (items[i].x > 50000) { scene.remove(items[i].m); items.splice(i, 1); }
+      for (const b of burrows) if (b.base === base) { scene.remove(b.g); b.gone = true; }
+    }
+    function useBurrow() {
+      for (const b of burrows) {
+        if (b.gone || Math.abs(P.x - b.x) > 0.75 || Math.abs(P.y - b.y) > 0.3) continue;
+        if (b.exit) { if (!P.room) return false; const back = P.room.back; P.room = null; leaveRoom(b.base); warpTo(back.x, back.y); return true; }
+        if (b.used) return false;
+        b.used = true; b.ar.visible = false;
+        P.room = { back: b.back };
+        warpTo(b.to.x, b.to.y);
+        ctx.toast('חדר סודי!', 'gold', 'היציאה: המחילה בצד השני');
+        return true;
+      }
+      return false;
+    }
+    function setPower(p) { P.power = p; if (ctx.act) ctx.act(p === 'fire'); }
+    /** A spark that bounces along the ground. */
+    function throwSpark() {
+      if (P.power !== 'fire' || P.dead || P.can || shots.length >= 2) return;
+      const m = mesh(gGem, mFire, P.x + P.face * 0.5, P.y + 0.6, P.z, scene, false); m.scale.setScalar(0.7);
+      shots.push({ x: P.x + P.face * 0.5, y: P.y + 0.6, vx: P.face * 13, vy: -2, t: 0, m });
+      Sfx.tone(700, 0, 0.1, 'square', 0.06, 1400);
     }
     /** A hit by an enemy, or a fall into a pit. */
     function hurt(fell) {
@@ -678,12 +908,15 @@
       if (!fell) {
         if (P.blink > 0 || P.giant > 0 || P.fly > 0 || P.can) return;
         if (P.shield) { P.shield = false; P.blink = 1; P.vy = 8; Sfx.hit(); fx.burst({ x: P.x, y: P.y + 0.6, z: P.z }, 0x7cf0ff, 16, 5); return; }
+        if (P.pet) { dropPet(); P.blink = 1.6; P.vy = P.wet ? 4 : 8; P.cut = false; return; }
+        if (P.power) { setPower(''); P.blink = 1.6; P.vy = P.wet ? 4 : 8; P.cut = false; Sfx.wrong(); fx.burst({ x: P.x, y: P.y + 0.6, z: P.z }, 0xffb347, 16, 5); return; }
       }
       P.hearts--; P.chain = 0; shake = 0.35; P.pound = false; P.climb = null; P.fly = 0;
       Sfx.wrong(); Sfx.buzz(100);
       fx.burst({ x: P.x, y: P.y + 0.5, z: P.z }, 0xff6b5e, 16, 5);
       if (P.hearts <= 0) { die(); return; }
       P.blink = 1.8;
+      if (fell && P.pet) { P.pet = false; }
       if (fell) { P.x = P.safe.x; P.y = P.safe.y + 0.2; P.vx = 0; P.vy = 0; P.on = null; }
       else { P.vy = P.wet ? 4 : 9; P.vx = -P.face * 5; P.cut = false; }
     }
@@ -716,12 +949,59 @@
       shake = Math.max(shake, 0.12); freeze = 0.05;
       charge(2);
     }
+    /** Jumped on: it curls up. Touched: it rolls away, knocking over everything until a wall sends it back. */
+    function rollerTouch(e, stomp) {
+      if (!e.ball) {
+        e.ball = true; e.vx = 0; e.safe = 0.3; e.g.userData.head.visible = false; points += 10;
+        P.vy = keys.jump ? 15.5 : 10.5; P.cut = false; P.air = has.dbl ? 1 : 0; P.sq = -0.25;
+        Sfx.tone(520, 0, 0.1, 'square', 0.07, 260);
+        return;
+      }
+      if (e.safe > 0) return;
+      if (e.vx) {
+        if (stomp) { e.vx = 0; e.safe = 0.3; P.vy = 10.5; P.cut = false; Sfx.tap(); } else hurt(false);
+        return;
+      }
+      e.vx = (P.x < e.x ? 1 : -1) * 11; e.safe = 0.4; e.hits = 0;
+      if (stomp) { P.vy = 9; P.cut = false; }
+      Sfx.tone(300, 0, 0.12, 'square', 0.07, 600);
+    }
+    /** One step of a rolling ball. True when it is gone. */
+    function ballStep(e, dt) {
+      e.safe = Math.max(0, e.safe - dt);
+      if (e.vx) {
+        e.x += e.vx * dt; e.g.rotation.z -= e.vx * dt * 2;
+        const dir = e.vx > 0 ? 1 : -1, tx = Math.floor(e.x + dir * 0.45), ty = Math.floor(e.y + 0.3), c = cols[tx];
+        if (c && solid(tx, ty)) {
+          if (c.bricks.indexOf(ty) >= 0) breakBrick(c, ty);            // bricks do not stop it
+          else {
+            if (c.box && c.box.y === ty && !c.box.broken) hitBox(c);     // a box on its way opens
+            e.vx = -e.vx; e.x += e.vx * dt * 2; Sfx.tap();
+          }
+        }
+        for (const o of enemies) {
+          if (o === e || !o.alive || o.kind === 'fire' || o.kind === 'spark' || o.kind === 'icicle' || o.kind === 'crusher' || Math.abs(o.x - e.x) > 0.7 || Math.abs(o.y - e.y) > 0.9) continue;
+          o.alive = false; scene.remove(o.g); e.hits++;
+          const pts = Math.min(800, 50 * Math.pow(2, e.hits - 1));
+          points += pts;
+          fx.burst({ x: o.x, y: o.y + 0.3, z: 0 }, foeColor(o), 14, 5);
+          Sfx.tone(440 * Math.pow(1.26, Math.min(6, e.hits)), 0, 0.12, 'square', 0.07);
+          ctx.toast('סטרייק ×' + e.hits, 'gold', '+' + pts);
+          if (e.hits === 4) item(o.x, o.y + 1, 'heart');
+        }
+      }
+      const c0 = cols[Math.floor(e.x)], gy = c0 && !c0.pit ? c0.h : -1e9;
+      if (e.y > gy) { e.vy -= 30 * dt; e.y = Math.max(gy, e.y + e.vy * dt); } else e.vy = 0;
+      if (!c0 || e.y < c0.kill - 3 || Math.abs(e.x - P.x) > 26) { e.alive = false; scene.remove(e.g); return true; }
+      e.g.position.set(e.x, e.y + 0.05, 0);
+      return false;
+    }
     /** The slam lands: sweep the enemies near the feet. */
     function slam() {
       P.pound = false; P.sq = 0.45; shake = Math.max(shake, 0.3);
       Sfx.hit(); Sfx.tone(90, 0, 0.25, 'sawtooth', 0.09, 40);
       fx.burst({ x: P.x, y: P.y + 0.1, z: P.z }, 0xffffff, 16, 6);
-      for (const e of enemies) if (e.alive && e.kind !== 'fire' && e.kind !== 'spark' && Math.abs(e.x - P.x) < 2.6 && Math.abs(e.y - P.y) < 1.3) stomped(e, false);
+      for (const e of enemies) if (e.alive && e.kind !== 'fire' && e.kind !== 'spark' && e.kind !== 'crusher' && Math.abs(e.x - P.x) < 2.6 && Math.abs(e.y - P.y) < 1.3) stomped(e, false);
     }
     function hitBoss(b) {
       b.hp--; b.inv = 1.3; b.t = 1.1; shake = 0.35; freeze = 0.08;
@@ -738,23 +1018,24 @@
       Sfx.win();
       ctx.toast('הבוס נוצח!', 'good', '+300');
     }
-    function complete(L) {
+    function complete(L, prize, top) {
       const mask = gotBig[L] || 0, w = Math.floor(L / PER) % NW;
       mem.gems[L] = (mem.gems[L] || 0) | mask;
       if (L + 1 > mem.lvl) mem.lvl = L + 1;
       if (ctx.save) ctx.save();
-      const bonus = 100 + 50 * bits(mask) + (L % PER === PER - 1 ? 100 : 0);
+      const bonus = (prize || 0) + 50 * bits(mask) + (L % PER === PER - 1 ? 100 : 0);
       points += bonus;
-      if (P.hearts < 3) P.hearts++;
+      if (top && P.hearts < 3) P.hearts++;
       Sfx.win();
-      ctx.toast(L % PER === PER - 1 ? WORLDS[w].name + ' הושלם!' : 'שלב הושלם!', 'good', 'יהלומים ' + bits(mem.gems[L]) + '/3 · +' + bonus);
+      ctx.toast(top ? 'ראש העמוד! מושלם!' : (L % PER === PER - 1 ? WORLDS[w].name + ' הושלם!' : 'שלב הושלם!'), 'good', 'יהלומים ' + bits(mem.gems[L]) + '/3 · +' + bonus);
     }
     const tops = x => {
       const c = cols[Math.floor(x)], r = [];
       if (!c) return r;
       if (!c.pit) r.push(c.h);
       for (const y of c.plats) if (c.plats.indexOf(y + 1) < 0) r.push(y + 1);
-      if (c.box && !c.box.broken) r.push(c.box.y + 1);
+      if (c.box && !c.box.broken && !c.box.inv) r.push(c.box.y + 1);
+      if (swT <= 0) for (const y of c.bricks) if (c.bricks.indexOf(y + 1) < 0) r.push(y + 1);
       return r;
     };
 
@@ -764,7 +1045,9 @@
       key(k, down) {
         if (k === 'power') { if (down && has.giant && P.charge >= 1 && !P.dead) { P.giant = 8; P.charge = 0; ctx.power(false); Sfx.power(); ctx.toast('ענק!', 'gold'); } return; }
         if (zone && down && (k === 'left' || k === 'right')) { P.lane = Math.max(-1, Math.min(1, P.lane + (k === 'right' ? 1 : -1))); Sfx.tap(); }
+        if (k === 'act') { if (down) throwSpark(); return; }
         if (k === 'jump' && down) wantJump = 0.14;
+        if (k === 'down' && down && P.ground && !P.dead && useBurrow()) return;
         if (k === 'down' && down && !P.ground && !P.dead && !P.can && !P.pound && !zone && P.fly <= 0) { P.pound = true; P.climb = null; P.vx = 0; P.vy = P.wet ? -12 : -24; Sfx.tone(500, 0, 0.12, 'sine', 0.07, 150); }
         keys[k] = down;
       },
@@ -779,12 +1062,12 @@
       /** What is around the player, for the tests. */
       peek() {
         const x = Math.floor(P.x), hs = [];
-        for (let i = x - 2; i <= x + 8; i++) { const c = cols[i]; hs.push(c ? (c.pit ? '0' : c.h) + (c.plats.length ? 'p' + c.plats.join('/') : '') + (c.box ? 'b' + c.box.y : '') : '-'); }
+        for (let i = x - 2; i <= x + 8; i++) { const c = cols[i]; hs.push(c ? (c.pit ? '0' : c.h) + (c.plats.length ? 'p' + c.plats.join('/') : '') + (c.box ? 'b' + c.box.y : '') + (c.bricks.length ? 'k' + c.bricks.join('/') : '') : '-'); }
         const c0 = cols[x] || {};
         return { hearts: P.hearts, x: Math.round(P.x * 10) / 10, y: Math.round(P.y * 10) / 10, vx: Math.round(P.vx * 10) / 10, vy: Math.round(P.vy * 10) / 10, ground: P.ground, on: !!P.on, giant: P.giant > 0, keys: JSON.stringify(keys), cols: hs.join(' '),
           rides: rides.filter(r => Math.abs(r.x - P.x) < 9).map(r => Math.round(r.x * 10) / 10 + '@' + Math.round(r.y * 10) / 10 + (r.crumble ? 'c' : 'm') + (r.fall >= 0 ? 'F' : '')).join(' '),
           springs: springs.filter(r => Math.abs(r.x - P.x) < 6).map(r => r.x + '@' + r.y).join(' '), zone: !!zone,
-          level: P.level, world: Math.floor(P.level / PER) % NW, wet: P.wet, safeY: P.safe.y, kill: c0.kill, roof: c0.roof, pound: P.pound, climb: !!P.climb, wallT: P.wallT > 0, fly: P.fly > 0,
+          level: P.level, world: Math.floor(P.level / PER) % NW, pet: P.pet, room: !!P.room, burrows: burrows.filter(b => !b.gone && Math.abs(b.x - P.x) < 30).map(b => (b.exit ? 'out@' : 'in@') + b.x).join(' '), stars: starsN, power: P.power, falls: P.falls, swT: Math.round(swT * 10) / 10, shots: shots.length, foes: enemies.filter(e => e.alive && Math.abs(e.x - P.x) < 12).map(e => e.kind + (e.ball ? '*' : '') + '@' + Math.round(e.x * 10) / 10).join(' '), wet: P.wet, safeY: P.safe.y, kill: c0.kill, roof: c0.roof, pound: P.pound, climb: !!P.climb, wallT: P.wallT > 0, fly: P.fly > 0,
           boss: bosses.filter(b => b.awake && !b.dead).map(b => b.hp + '@' + Math.round(b.x * 10) / 10).join(' '), mem: JSON.stringify(mem), big: gotBig[P.level] || 0,
           near: stars.filter(s => s.big && Math.abs(s.x - P.x) < 12).map(s => Math.round(s.x * 10) / 10 + '@' + s.y).join(' ') };
       },
@@ -842,7 +1125,8 @@
         const spring = springs.some(s => s.x > P.x - 0.4 && s.x - P.x < 3.2 && Math.abs(s.y - feet) < 0.5);
         let step = false;
         for (let k = 0.6; k <= 1.7; k += 0.5) for (const t of tops(P.x + k)) if (t > feet + 0.4 && t <= feet + 2.4 * reach) step = true;
-        const foe = enemies.some(e => e.alive && e.x > P.x && e.x - P.x < 2.3 && e.y < feet + 1.4 && e.y > feet - 1);
+        const foe = enemies.some(e => e.alive && !(e.ball && !e.vx) && e.x > P.x && e.x - P.x < 2.3 && e.y < feet + 1.4 && e.y > feet - 1);
+        if (P.power === 'fire' && enemies.some(e => e.alive && e.x > P.x && e.x - P.x < 6 && Math.abs(e.y - feet) < 1)) throwSpark();
         const edge = held(P.x + 0.45) === null;
         let go = false;
         if (P.ground) {
@@ -866,20 +1150,23 @@
         let dt = dt0;
         if (freeze > 0) { freeze -= dt0; dt = dt0 * 0.15; }
         time += dt;
-        while (made < P.x + 44) chunk();
+        AX = P.room ? P.room.back.x : P.x;
+        while (made < AX + 44) chunk();
         const cc = cols[Math.floor(P.x)] || cols[made - 1], Wd = WORLDS[cc.w];
         if (cc.L !== P.level || landNow < 0) {
           const first = landNow < 0 || Math.floor(cc.L / PER) !== Math.floor(P.level / PER);
-          P.level = cc.L;
+          P.level = cc.L; P.check = { x: Math.floor(P.x) + 0.5, y: cc.h };
           if (landNow !== cc.w || first) ctx.toast(Wd.name, 'gold', 'עולם ' + (cc.w + 1) + ' · שלב ' + (cc.L % PER + 1));
           setLand(cc.w);
         }
+        if (cc.w !== landNow) setLand(cc.w);
         const big = P.giant > 0;
         P.size += ((big ? 2.1 : 1) - P.size) * Math.min(1, dt * 8);
         const w = 0.7 * P.size, h = 0.95 * P.size;
         if (P.dead) {
-          P.vy -= 34 * dt; P.y += P.vy * dt;
+          P.vy -= 34 * dt; P.y += P.vy * dt; P.deadT -= dt;
           pal.position.set(P.x, P.y, P.z); pal.rotation.z += dt * 8;
+          if (P.deadT <= 0) restart();
           view(dt);
           return;
         }
@@ -895,11 +1182,11 @@
             if (r.fall > 0.32) { r.vy -= 30 * dt; r.y += r.vy * dt; } else r.g.position.x = r.x + Math.sin(r.fall * 80) * 0.04;
           }
           r.g.position.y = r.y; if (r.fall < 0 || r.fall > 0.32) r.g.position.x = r.x;
-          if (r.y < r.y0 - 14 && r.x >= P.x - 30) {            // a cloud that fell grows back, so a miss can be tried again
+          if (r.y < r.y0 - 14 && r.x >= AX - 30) {            // a cloud that fell grows back, so a miss can be tried again
             if (P.on === r) P.on = null;
             r.g.visible = false; r.back = (r.back || 0) + dt;
             if (r.back > 2.2) { r.back = 0; r.fall = -1; r.vy = 0; r.y = r.y0; r.g.visible = true; r.g.position.set(r.x, r.y, 0); fx.burst({ x: r.x, y: r.y, z: 0 }, 0xffe1ef, 6, 2); }
-          } else if (r.x < P.x - 30) { scene.remove(r.g); if (P.on === r) P.on = null; rides.splice(i, 1); }
+          } else if (r.x < AX - 30) { scene.remove(r.g); if (P.on === r) P.on = null; rides.splice(i, 1); }
         }
         if (P.can) cannonHold(dt); else move(dt, cc, Wd, w, h, big);
         if (P.dead) { view(dt); return; }
@@ -939,6 +1226,7 @@
       const acc = wet ? 6 : (!P.ground ? 10 : (Wd.ice ? (want ? 4.5 : 1.6) : 14));
       if (P.fly > 0) { P.fly -= dt; if (P.ground) P.fly = 0; }
       else P.vx += (want * top - P.vx) * Math.min(1, dt * acc);
+      if (want && P.ground && want * P.vx < -4 && Math.random() < 0.5) fx.burst({ x: P.x, y: P.y + 0.05, z: P.z }, 0xffffff, 2, 2);   // skid
       if (want && P.lock <= 0) P.face = want;
       // vines
       let vine = null;
@@ -952,7 +1240,12 @@
       if (wantJump > 0 && !P.pound && P.fly <= 0) {
         if (wet) {
           if (P.stroke <= 0) { P.vy = 7.6; P.stroke = 0.2; wantJump = 0; P.cut = false; P.sq = -0.2; Sfx.tone(520, 0, 0.1, 'sine', 0.05, 760); fx.burst({ x: P.x, y: P.y, z: P.z }, 0xe8fbff, 3, 1.5); }
-        } else if (P.coyote > 0) { P.vy = big ? 17.5 : 15.4; P.coyote = 0; wantJump = 0; P.air = has.dbl ? 1 : 0; P.on = null; P.sq = -0.25; P.cut = true; Sfx.tone(330, 0, 0.14, 'sine', 0.08, 660); fx.burst({ x: P.x, y: P.y, z: P.z }, 0xffffff, 3, 1.5); }
+        } else if (P.coyote > 0) {
+          // three quick jumps in a row while running: each one higher, the third with a flip
+          P.jn = time - P.landT < 0.22 && Math.abs(P.vx) > 5 && P.jn < 3 && Math.abs(P.y - P.jy) < 0.3 ? P.jn + 1 : 1;   // on level ground only
+          P.jy = P.y;
+          if (P.jn === 3) { P.flip = 0.55; Sfx.tone(523, 0.05, 0.2, 'triangle', 0.07, 1047); fx.burst({ x: P.x, y: P.y, z: P.z }, 0xffd84d, 10, 4); }
+          P.vy = big ? 17.5 : [15.4, 15.4, 16.9, 19.2][P.jn]; P.coyote = 0; wantJump = 0; P.air = has.dbl ? 1 : 0; P.on = null; P.sq = -0.25; P.cut = true; Sfx.tone(330, 0, 0.14, 'sine', 0.08, 660); fx.burst({ x: P.x, y: P.y, z: P.z }, 0xffffff, 3, 1.5); }
         else if (P.wallT > 0) {
           P.vy = 14.5; P.kick = -P.wallSide; P.vx = P.kick * 8.5; P.lock = 0.28; P.face = P.kick; P.wallT = 0; wantJump = 0; P.air = has.dbl ? 1 : 0; P.sq = -0.25; P.cut = false;
           Sfx.tone(392, 0, 0.12, 'square', 0.06, 784); fx.burst({ x: P.x - P.kick * 0.4, y: P.y + 0.4, z: P.z }, 0xffffff, 6, 2.5);
@@ -967,7 +1260,8 @@
         P.vy -= grav * dt;
         if (wet) { if (P.vy < -4.5) P.vy += (-4.5 - P.vy) * Math.min(1, dt * 8); }
         else if (P.vy < -26) P.vy = -26;
-        if (has.glide && keys.jump && P.vy < -3.2 && !wet) { P.vy = -3.2; P.glide = true; }
+        if (P.pet && keys.jump && P.vy < 1 && P.flut > 0 && !wet && !P.ground) { P.vy += (2.2 - P.vy) * Math.min(1, dt * 12); P.flut -= dt; if (Math.random() < 0.4) fx.burst({ x: P.x, y: P.y, z: P.z }, 0x3fd4ba, 1, 1.5); }
+        else if (has.glide && keys.jump && P.vy < -3.2 && !wet) { P.vy = -3.2; P.glide = true; }
       }
       for (const d of drafts) if (P.x > d.x0 && P.x < d.x1 && P.y > d.y0 - 0.2 && P.y < d.y1 && !P.pound) { P.vy = Math.min(11, P.vy + 75 * dt); P.cut = false; if (!seen.wind) { seen.wind = 1; ctx.toast('רוח!', 'gold', 'היא מרימה למעלה'); } }
       // move on x, then on y, and push out of solid tiles
@@ -979,6 +1273,7 @@
         if (!solid(edge, ty)) continue;
         const c = cols[edge];
         if (big && c && c.box && c.box.y === ty && !c.box.gate) { hitBox(c); continue; }
+        if (big && c && c.bricks.indexOf(ty) >= 0) { breakBrick(c, ty); continue; }
         P.x = side > 0 ? edge - w / 2 - 0.001 : edge + 1 + w / 2 + 0.001; P.vx = 0;
         if (P.fly > 0) P.fly = 0;
         if (!P.ground && !wet && !big && want === side && !(c && c.wall) && edge >= 0) {
@@ -998,6 +1293,7 @@
           if (!(solid(tx, ty) && wasY >= ty + 1 - 0.02)) continue;
           const c = cols[tx];
           if (P.pound && c && c.cracks && c.cracks.indexOf(ty) >= 0 && c.plats.indexOf(ty) >= 0) { breakTile(c, ty); continue; }
+          if (P.pound && c && c.bricks.indexOf(ty) >= 0) { breakBrick(c, ty); continue; }
           P.y = ty + 1; P.ground = true;
           if (c && !c.pit && ty === c.h - 1 && c.bouncy) {
             P.ground = false; P.vy = P.pound ? 25 : (keys.jump ? 21 : 15.5); P.pound = false; P.cut = false; P.air = has.dbl ? 1 : 0; P.sq = 0.3; c.bump = 1;
@@ -1014,13 +1310,22 @@
         if (P.ground) {
           if (P.pound) slam();
           else if (fallV < -9 && !wasGround) { fx.burst({ x: P.x, y: P.y, z: P.z }, 0xffffff, 6, 2.2); P.sq = 0.3; }
+          if (!wasGround) P.landT = time;
+          P.flut = 0.7;
           P.vy = 0; P.chain = 0; P.fly = 0;
         }
       } else {
         const ty = Math.floor(P.y + h);
         for (let tx = x0; tx <= x1; tx++) {
+          const ci = cols[tx];
+          if (ci && ci.box && ci.box.inv && ci.box.y === ty && wasY + h <= ty + 0.2) {     // a hidden box shows itself
+            ci.box.inv = false; ci.box.g.visible = true;
+            fx.burst({ x: tx + 0.5, y: ty + 0.5, z: 0 }, 0xffd84d, 16, 5);
+            if (!seen.inv) { seen.inv = 1; ctx.toast('קופסה נסתרת!', 'gold'); }
+          }
           if (!solid(tx, ty)) continue;
           const c = cols[tx];
+          if (c && c.bricks.indexOf(ty) >= 0) { breakBrick(c, ty); P.y = ty - h - 0.001; P.vy = -2; break; }
           if (c && c.box && c.box.y === ty) { hitBox(c); if (c.box.broken) continue; }
           P.y = ty - h - 0.001; P.vy = 0;
           break;
@@ -1032,7 +1337,7 @@
       P.on = on;
       const kc = cols[Math.floor(P.x)];
       if (kc && P.y < kc.kill) hurt(true);
-      P.best = Math.max(P.best, P.x);
+      if (!P.room) P.best = Math.max(P.best, P.x);
     }
     /** Everything in the world that is not the player. */
     function world(dt, w, h, big) {
@@ -1049,6 +1354,77 @@
         if (c.t < 0 && !P.can && P.fly <= 0 && Math.abs(P.x - c.x) < 0.7 && P.y < c.y + 1.2 && P.y > c.y - 0.3) { P.can = c; c.t = 0.5; P.pound = false; Sfx.tone(200, 0, 0.4, 'triangle', 0.07, 500); }
         else if (c.t <= 0 && c.t > -1 && !P.can) { c.t -= dt; if (c.t < -0.9) c.t = -1; }
       }
+      for (const s of switches) {
+        s.down = Math.max(0, s.down - dt);
+        s.g.scale.y = swT > 0 || s.down > 0 ? 0.35 : 1;
+        if (swT <= 0 && s.down <= 0 && P.ground && Math.abs(P.x - s.x) < 0.6 && Math.abs(P.y - s.y) < 0.2) {
+          swT = 8; swTick = 0; s.down = 9;
+          for (let i = Math.floor(s.x) - 6; i < s.x + 24; i++) {
+            const c = cols[i];
+            if (!c) continue;
+            for (const y of c.bricks) { if (c.pm['b' + y]) c.pm['b' + y].visible = false; const m = mesh(gStar, mStar, i + 0.5, y + 0.5, 0, scene, false); stars.push({ x: i + 0.5, y: y + 0.5, m, z: 0, sw: true }); }
+          }
+          Sfx.power(); shake = 0.2;
+          fx.burst({ x: s.x, y: s.y + 0.3, z: 0 }, 0x5c8bff, 20, 6);
+        }
+      }
+      if (swT > 0) {
+        swT -= dt; swTick -= dt;
+        if (swTick <= 0) { swTick = swT < 2.5 ? 0.18 : 0.45; Sfx.tone(swT < 2.5 ? 990 : 660, 0, 0.05, 'square', 0.04); }
+        if (swT <= 0) {
+          // the bricks come back, but never on top of the player
+          let inside = false;
+          const ww = 0.7 * P.size, hh = 0.95 * P.size;
+          for (let tx = Math.floor(P.x - ww / 2); tx <= Math.floor(P.x + ww / 2); tx++) for (let ty = Math.floor(P.y); ty <= Math.floor(P.y + hh); ty++) { const c = cols[tx]; if (c && c.bricks.indexOf(ty) >= 0) inside = true; }
+          if (inside) swT = 0.1;
+          else {
+            for (let i = stars.length - 1; i >= 0; i--) if (stars[i].sw) { scene.remove(stars[i].m); stars.splice(i, 1); }
+            for (let i = Math.max(firstDrawn, Math.floor(P.x) - 40); i < P.x + 40; i++) { const c = cols[i]; if (c) for (const y of c.bricks) if (c.pm['b' + y]) c.pm['b' + y].visible = true; }
+            swT = 0;
+          }
+        }
+      }
+      for (let i = shots.length - 1; i >= 0; i--) {
+        const s = shots[i];
+        s.t += dt; s.vy -= 30 * dt; s.x += s.vx * dt; s.y += s.vy * dt;
+        const c = cols[Math.floor(s.x)];
+        let gone = !c || s.t > 1.8;
+        if (c && !gone) {
+          const gy = c.pit ? -1e9 : c.h;
+          if (s.y < gy + 0.2 && s.vy < 0) { if (s.y < gy - 0.5) gone = true; else { s.y = gy + 0.2; s.vy = 7; } }
+          else if (solid(Math.floor(s.x), Math.floor(s.y))) gone = true;
+        }
+        if (!gone) {
+          for (const e of enemies) {
+            if (!e.alive || e.kind === 'fire' || e.kind === 'spark' || e.kind === 'icicle' || e.kind === 'crusher' || Math.abs(e.x - s.x) > 0.6 || s.y < e.y - 0.3 || s.y > e.y + 1.1) continue;
+            stomped(e, true); gone = true; break;
+          }
+          for (const b of bosses) if (!gone && b.awake && !b.dead && b.inv <= 0 && Math.abs(b.x - s.x) < 1.5 && s.y < b.y + 1.6 && s.y > b.y - 0.2) { hitBoss(b); gone = true; }
+        }
+        if (gone) { fx.burst({ x: s.x, y: s.y, z: 0 }, 0xffb347, 6, 3); scene.remove(s.m); shots.splice(i, 1); }
+        else { s.m.position.set(s.x, s.y, 0); s.m.rotation.z += dt * 14; }
+      }
+      if (stray) {
+        stray.t -= dt; stray.vy -= 30 * dt; stray.x += stray.vx * dt; stray.y += stray.vy * dt;
+        const c = cols[Math.floor(stray.x)], gy = c && !c.pit ? c.h : -1e9, nx = cols[Math.floor(stray.x + (stray.vx > 0 ? 0.6 : -0.6))];
+        if (stray.y <= gy) { stray.y = gy; stray.vy = 7; }
+        if (nx && !nx.pit && nx.h > stray.y + 0.6) stray.vx = -stray.vx;
+        if (Math.abs(stray.x - P.x) < 0.9 && Math.abs(stray.y - P.y) < 1.4 && P.blink < 0.9) ridePet();
+        else if (stray.t <= 0 || !c || stray.y < c.kill) { fx.burst({ x: stray.x, y: stray.y + 0.4, z: 0 }, 0x3fd4ba, 10, 4); stray = null; }
+      }
+      for (const b of burrows) if (!b.gone) b.ar.position.y = 1.5 + Math.sin(time * 5) * 0.15;
+      music(dt);
+      for (const k of checks) {
+        if (!k.done && P.x > k.x) {
+          k.done = true; P.check = { x: k.x, y: k.y };
+          k.fl.material = mStar;
+          if (P.hearts < 3) P.hearts++;
+          Sfx.tone(523, 0, 0.12, 'triangle', 0.08); Sfx.tone(784, 0.12, 0.2, 'triangle', 0.08);
+          ctx.toast('נקודת שמירה!', 'good');
+          fx.burst({ x: k.x, y: k.y + 2, z: 0 }, 0xffd84d, 16, 5);
+        }
+      }
+      for (const v of vines) if (v.grow !== undefined && v.grow < 1) { v.grow = Math.min(1, v.grow + dt * 1.2); v.g.scale.y = v.grow; }
       windT -= dt;
       if (windT <= 0) { windT = 0.07; for (const d of drafts) if (Math.abs(d.x0 - P.x) < 16) fx.burst({ x: d.x0 + Math.random() * 2, y: d.y0 + Math.random() * (d.y1 - d.y0), z: 0.5 }, 0xffffff, 1, 2); }
       for (const t of tips) if (!t.done && P.x > t.x) { t.done = true; if (!seen[t.key]) { seen[t.key] = 1; ctx.toast(t.text, 'gold', t.sub); } }
@@ -1066,30 +1442,51 @@
           } else if (s.gem) { points += 5; Sfx.tone(880 + (i % 5) * 110, 0, 0.1, 'triangle', 0.07); fx.burst(s.m.position, 0x5ce1ff, 4, 2); }
           else { starsN++; charge(1); Sfx.tone(784, 0, 0.09, 'triangle', 0.07, 1175); fx.burst(s.m.position, 0xffd84d, 4, 2); }
           scene.remove(s.m); stars.splice(i, 1);
-        } else if (s.x < P.x - 26) { scene.remove(s.m); stars.splice(i, 1); }
+        } else if (s.x < AX - 26) { scene.remove(s.m); stars.splice(i, 1); }
       }
       for (let i = items.length - 1; i >= 0; i--) {
         const it = items[i];
-        it.t += dt; it.m.rotation.y += dt * 2.5; it.m.position.y = it.y + Math.sin(it.t * 3) * 0.12;
+        it.t += dt; it.m.rotation.y += dt * 2.5;
+        {                                                // out of the box and down to the ground; a heart runs away: catch it
+          const c = cols[Math.floor(it.x)], gy = c && !c.pit ? c.h + 0.5 : -1e9, nx = cols[Math.floor(it.x + (it.walk >= 0 ? 0.5 : -0.5))];
+          const move = it.walk || (it.t < 0.5 ? 2.6 : 0);
+          if (nx && !nx.pit && nx.h + 0.5 > it.y + 0.3) it.walk = -it.walk; else it.x += move * dt;
+          it.vy -= 30 * dt; it.y = Math.max(gy, it.y + it.vy * dt); if (it.y <= gy) it.vy = 0;
+          it.m.position.x = it.x;
+          if (c && it.y < c.kill) { scene.remove(it.m); items.splice(i, 1); continue; }
+        }
+        it.m.position.y = it.y + Math.sin(it.t * 3) * 0.12;
         if (Math.abs(it.x - P.x) < 0.6 + w / 2 && it.y > P.y - 0.6 && it.y < P.y + h + 0.6) {
           if (it.kind === 'heart') { if (P.hearts < 3) { P.hearts++; ctx.toast('עוד לב!', 'good'); } else { points += 50; ctx.toast('+50', 'good'); } }
           else if (it.kind === 'shield') { P.shield = true; ctx.toast('מגן בועה!', 'good'); }
+          else if (it.kind === 'egg') { ridePet(); }
+          else if (it.kind === 'flower') { setPower('fire'); ctx.toast('פרח ניצוצות!', 'gold', 'הכפתור הכתום זורק ניצוץ'); }
           else { P.magnet = 12; ctx.toast('מגנט כוכבים!', 'gold'); }
           Sfx.power(); fx.burst(it.m.position, 0xffffff, 14, 4);
           scene.remove(it.m); items.splice(i, 1);
-        } else if (it.x < P.x - 26) { scene.remove(it.m); items.splice(i, 1); }
+        } else if (it.x < AX - 26) { scene.remove(it.m); items.splice(i, 1); }
       }
       // enemies
       for (let i = enemies.length - 1; i >= 0; i--) {
         const e = enemies[i];
-        if (!e.alive || e.x < P.x - 26) { if (e.alive) scene.remove(e.g); enemies.splice(i, 1); continue; }
-        if (Math.abs(e.x - P.x) < 22) {
+        if (!e.alive || e.x < AX - 26) { if (e.alive) scene.remove(e.g); enemies.splice(i, 1); continue; }
+        if (e.ball) { if (ballStep(e, dt)) continue; }
+        else if (Math.abs(e.x - P.x) < 22) {
           e.x += e.vx * dt; e.t += dt;
           if (e.kind === 'spark') { if (e.x < e.lo || e.x > e.hi) { e.alive = false; scene.remove(e.g); continue; } e.g.rotation.y += dt * 10; }
           else if (e.x < e.lo) { e.x = e.lo; e.vx = Math.abs(e.vx); } else if (e.x > e.hi) { e.x = e.hi; e.vx = -Math.abs(e.vx); }
           if (e.kind === 'jumper') { const k = (e.t % 1.5) / 0.75; e.y = e.base + (k < 1 ? 4 * k * (1 - k) * 2 : 0); }
           if (e.kind === 'bat') { e.y = e.base + Math.sin(e.t * 2.4) * 0.5; const f = Math.sin(e.t * 16) * 0.7; e.g.userData.wings[0].rotation.z = f; e.g.userData.wings[1].rotation.z = f; }
           if (e.kind === 'jelly') e.y = e.base + Math.sin(e.t * 1.6) * 1.4;
+          if (e.kind === 'crusher') {                       // sleeps, wakes when you come under it, falls, climbs back
+            const cg = cols[Math.floor(e.x)], gy = cg && !cg.pit ? cg.h : e.base - 6;
+            if (e.st === 0) { if (Math.abs(e.x - P.x) < 1.7 && P.y < e.y) { e.st = 1; e.t2 = 0.32; Sfx.tone(140, 0, 0.3, 'sawtooth', 0.06, 90); } }
+            else if (e.st === 1) { e.t2 -= dt; if (e.t2 <= 0) e.st = 2; }
+            else if (e.st === 2) { e.y -= 24 * dt; if (e.y <= gy) { e.y = gy; e.st = 3; e.t2 = 0.9; shake = Math.max(shake, 0.25); Sfx.hit(); fx.burst({ x: e.x, y: gy, z: 0 }, 0xffffff, 12, 5); } }
+            else if (e.st === 3) { e.t2 -= dt; if (e.t2 <= 0) e.st = 4; }
+            else { e.y += 3 * dt; if (e.y >= e.base) { e.y = e.base; e.st = 0; } }
+            for (const l of e.g.userData.lids) l.scale.y = e.st === 0 ? 0.08 : 0.3;
+          }
           if (e.kind === 'fire') { const k = (e.t % 2.6) / 1.3; e.y = e.base + (k < 1 ? 4 * k * (1 - k) * 5.6 : 0); e.g.rotation.y += dt * 6; }
           if (e.kind === 'icicle') {
             if (e.fall < 0 && Math.abs(e.x - P.x) < 1.7 && P.y < e.y) { e.fall = 0; Sfx.tone(1400, 0, 0.08, 'triangle', 0.04); }
@@ -1099,17 +1496,23 @@
               else { e.y -= 19 * dt; const c = cols[Math.floor(e.x)]; if (c && (c.pit ? e.y < c.kill : e.y <= c.h)) { fx.burst({ x: e.x, y: e.y + 0.2, z: 0 }, 0xc9f2ff, 10, 4); e.alive = false; scene.remove(e.g); continue; } }
             }
           }
-          if (e.kind !== 'icicle' || e.fall < 0 || e.fall >= 0.28) e.g.position.set(e.x, e.y, 0);
+          if (e.kind !== 'icicle' || e.fall < 0 || e.fall >= 0.28) e.g.position.set(e.x + (e.kind === 'crusher' && e.st === 1 ? Math.sin(time * 90) * 0.05 : 0), e.y, 0);
           if (e.vx) e.g.rotation.y = e.vx > 0 ? 0 : Math.PI;
           if (e.kind === 'slime' || e.kind === 'spike' || e.kind === 'jumper') e.g.scale.y = 1 + Math.sin(e.t * 7) * 0.1;
+        }
+        if (e.kind === 'crusher') {
+          if (Math.abs(e.x - P.x) < 0.7 + w / 2 && P.y < e.y + 1.3 && P.y + h > e.y) { if (P.y > e.y + 0.9 && P.vy <= 0) { P.vy = 9; P.cut = false; } else hurt(false); }
+          continue;
         }
         if (Math.abs(e.x - P.x) < 0.42 + w / 2 && P.y < e.y + 0.78 && P.y + h > e.y && Math.abs(P.z) < 1.2) {
           const never = e.kind === 'fire' || e.kind === 'spark' || e.kind === 'icicle';
           const stomp = !never && (P.pound || (e.kind !== 'spike' && P.vy < 0 && P.y > e.y + 0.25));
+          if (e.kind === 'roller' && !big && !P.pound && (e.ball || stomp)) { rollerTouch(e, stomp); continue; }
           if ((big && e.kind !== 'fire') || stomp) {
             stomped(e, big);
             if (stomp && !big && !P.pound) { P.vy = P.wet ? 6 : (keys.jump ? 15.5 : 10.5); P.cut = false; P.air = has.dbl ? 1 : 0; P.sq = -0.25; }
-          } else hurt(false);
+          } else if (P.pet && !never && e.kind !== 'spike' && P.blink <= 0) { stomped(e, false); Sfx.tone(180, 0, 0.14, 'sine', 0.09, 420); }   // the hopper gulps it
+          else hurt(false);
         }
       }
       // bosses
@@ -1151,7 +1554,9 @@
       for (const f of flags) {
         if (!f.done && P.x > f.x) {
           f.done = true;
-          complete(f.L);
+          const hgt = P.y - f.base, prize = hgt >= 5.8 ? 500 : (hgt >= 4 ? 300 : (hgt >= 2 ? 150 : 50));
+          f.banner.position.y = Math.max(0.6, Math.min(8.4, hgt + 0.5));
+          complete(f.L, prize, hgt >= 5.8);
           for (let k = 0; k < 4; k++) fx.burst({ x: f.x + (k - 1.5) * 1.2, y: P.y + 2 + (k % 2), z: 0 }, [0xff6b5e, 0xffd84d, 0x46d9a0, 0x7cc8ff][k], 16, 6);
         }
       }
@@ -1170,7 +1575,7 @@
       if (ahead && ahead.box && ahead.box.gate && !ahead.box.used && asked !== ahead.box.gate.q) { asked = ahead.box.gate.q; ctx.ask(asked); }
       if (asked && P.x > asked.endX) { asked = null; ctx.ask(null); }
       // old columns leave
-      while (firstDrawn < P.x - 30) {
+      while (firstDrawn < AX - 30) {
         const c = cols[firstDrawn];
         if (c) { c.parts.forEach(m => scene.remove(m)); if (c.own) c.own.dispose(); if (c.label) { c.label.material.map.dispose(); c.label.material.dispose(); } c.parts = []; }
         firstDrawn++;
@@ -1182,14 +1587,35 @@
         if (c.dome) { c.bump = Math.max(0, c.bump - dt * 4); c.dome.scale.y = 0.3 * (1 - Math.sin(c.bump * Math.PI) * 0.5); }
       }
     }
+    /** A small tune for each world, played note by note. Faster in a boss fight and while the magic button runs. */
+    const TUNE = [0, -1, 2, -1, 4, -1, 2, -1, 3, -1, 2, -1, 1, -1, 0, -1, 0, -1, 2, -1, 4, -1, 5, -1, 4, -1, 2, -1, 3, 2, 1, -1];
+    const BASS = [0, 0, 5, 7], MAJ = [0, 2, 4, 7, 9, 12, 14], MIN = [0, 3, 5, 7, 10, 12, 15], KEYS = [262, 294, 196, 330, 247, 185, 349, 220];
+    function music(dt) {
+      beatT -= dt;
+      if (beatT > 0) return;
+      const w = landNow < 0 ? 0 : landNow, hurry = swT > 0 || bosses.some(b => b.awake && !b.dead);
+      beatT += (w === 4 ? 0.3 : 0.22) * (hurry ? 0.72 : 1);
+      if (beatT < 0) beatT = 0;
+      const minor = w === 2 || w === 5 || w === 7, sc = minor ? MIN : MAJ, key = KEYS[w];
+      const n = TUNE[(beatN + (Math.floor(beatN / 32) % 2 ? 8 : 0)) % 32];
+      if (n >= 0) Sfx.tone(key * Math.pow(2, sc[n] / 12), 0, 0.16, w === 2 || w === 7 ? 'sine' : 'triangle', 0.028);
+      if (beatN % 4 === 0) Sfx.tone(key / 2 * Math.pow(2, BASS[Math.floor(beatN / 8) % 4] / 12), 0, 0.2, 'sine', 0.04);
+      if (beatN % 2 === 1 && hurry) Sfx.tone(1800, 0, 0.02, 'square', 0.012);
+      beatN++;
+    }
     /** The character and the screen text. */
     function draw(dt, big) {
       P.sq += (0 - P.sq) * Math.min(1, dt * 9);
       P.phase += dt * (6 + Math.abs(P.vx) * 1.6);
-      pal.position.set(P.x, P.y, P.z);
+      pal.position.set(P.x, P.y + (P.pet ? 0.62 : 0), P.z);
+      petM.visible = (P.pet && !P.can) || !!stray;
+      if (P.pet) { petM.position.set(P.x, P.y + Math.abs(Math.sin(P.phase)) * (P.ground ? 0.08 : 0), P.z); petM.rotation.y = P.face > 0 ? 0 : Math.PI; petM.scale.setScalar(1.25); }
+      else if (stray) { petM.position.set(stray.x, stray.y, 0); petM.rotation.y = stray.vx > 0 ? 0 : Math.PI; petM.scale.setScalar(1.25); }
       pal.scale.set(P.size * (1 + P.sq * 0.5), P.size * (1 - P.sq * 0.6), P.size * (1 + P.sq * 0.5));
       const turn = P.face > 0 ? Math.PI / 2 : -Math.PI / 2;
-      pal.rotation.set(0, pal.rotation.y + (turn - pal.rotation.y) * Math.min(1, dt * 16), P.fly > 0 ? -time * 14 % 6.283 : (P.wet && !P.ground ? -P.face * 0.5 : 0));
+      pal.rotation.set(0, pal.rotation.y + (turn - pal.rotation.y) * Math.min(1, dt * 16), P.fly > 0 ? -time * 14 % 6.283 : (P.flip > 0 ? -P.face * (0.55 - P.flip) / 0.55 * 6.283 : (P.wet && !P.ground ? -P.face * 0.5 : 0)));
+      P.flip = Math.max(0, P.flip - dt);
+      if (P.power === 'fire' && Math.random() < dt * 14) fx.burst({ x: P.x + (Math.random() - 0.5) * 0.6, y: P.y + 0.9, z: P.z }, 0xffb347, 1, 1);
       A.palMove(pal, P.phase, P.ground ? Math.min(1, Math.abs(P.vx) / 5) : 0.2);
       pal.visible = P.can ? false : (P.blink > 0 ? Math.floor(time * 14) % 2 === 0 : true);
       bubble.visible = P.shield; brolly.visible = P.glide;
@@ -1206,7 +1632,7 @@
       hud += '</span>';
       const boss = bosses.filter(b => b.awake && !b.dead)[0];
       if (boss) { hud += '<span class="boss">'; for (let i = 0; i < boss.max; i++) hud += '<b style="opacity:' + (i < boss.hp ? 1 : 0.2) + '">●</b>'; hud += '</span>'; }
-      ctx.buffs(hud + (big ? '<span>ענק ' + Math.ceil(P.giant) + '</span>' : '') + (P.magnet > 0 ? '<span>מגנט ' + Math.ceil(P.magnet) + '</span>' : '') + (zone ? '<span>גשר הקשת</span>' : ''));
+      ctx.buffs(hud + (P.pet ? '<span>קפצון</span>' : '') + (P.power === 'fire' ? '<span>ניצוצות</span>' : '') + (swT > 0 ? '<span>קסם ' + Math.ceil(swT) + '</span>' : '') + (big ? '<span>ענק ' + Math.ceil(P.giant) + '</span>' : '') + (P.magnet > 0 ? '<span>מגנט ' + Math.ceil(P.magnet) + '</span>' : '') + (zone ? '<span>גשר הקשת</span>' : ''));
     }
     function view(dt) {
       shake = Math.max(0, shake - dt);
@@ -1275,6 +1701,6 @@
   window.ArcadeGames.jump = {
     title: 'ארץ הקפיצות', desc: 'שמונה עולמות: רצים, קופצים, מטפסים, שוחים ומנצחים בוסים.', unit: 'נקודות', overTitle: 'אאוץ׳!',
     hint: 'חצים לזוז · צהוב לקפוץ · למטה באוויר: מכת רצפה', askHint: 'לנגוח בקופסה של המילה באנגלית', create, pick, worlds: WORLDS.length,
-    pad: true, padDown: true, padExtra: has => (has('jump_giant') ? 'ענק' : ''),
+    pad: true, padDown: true, padAct: true, padExtra: has => (has('jump_giant') ? 'ענק' : ''),
   };
 })();

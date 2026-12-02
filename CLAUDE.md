@@ -71,3 +71,16 @@ The user asked for "more worlds, more graphics, going up and down, more than the
 - **Columns**: `pit` is a flag now (heights can be negative; levels really go up and down), `roof`, `wall` (boss door), `kill` (the height under which a fall counts). Crumbled clouds grow back after 2 s, so a missed bridge can be tried again.
 - **Checking levels**: the bot (`game.bot()`) knows every move; `hints` tell it where a chimney or a lift is. A soak of all 24 levels, with and without upgrades, must end each level with no stall. `game.warp(x)` and `game.peek()` are for tests. Not checked by the bot: reaching the big diamonds (one vault was stepped through by script).
 - **Parent's test link**: `arcade.html#time=10` adds 10 minutes of play (up to the cap of 10) to the current player; `arcade.html#time=10&worlds` also opens all eight worlds of Jump Land. Read in `boot()` of `js/arcade.js`, then removed from the address bar.
+
+### Arcade, fifth round (2026-12-02): Jump Land, things that work together
+The user found round four "too simplistic and boring" and pasted a long spec of why Super Mario is fun. Its core point: few mechanics, many interactions. Built from it, as original designs (no names, characters or art of that game):
+- **Roller** (`kind: 'roller'`): jump on it and it curls up; touch the ball and it rolls (`ballStep`), knocks enemies over with rising points, goes through bricks, opens a box in its way, bounces off walls and can hit you on the way back.
+- **Bricks** (`c.bricks`): broken from below, by a slam, by a rolling ball, by the giant. **Magic button** (`switches`, `swT`): for 8 s all bricks near it are stars; they never come back on top of the player.
+- **Boxes** hold more: many stars (`multi`: keep hitting), a spark flower, a heart that runs away, a vine up to a road of clouds (`sky`), the egg of the hopper. Some boxes are invisible (`inv`) with a lone star under them as the clue. Items now drop to the ground: before this round an item stayed on top of its box, out of reach without the double jump.
+- **Spark flower** (`P.power = 'fire'`): an orange button throws bouncing sparks (`shots`). A hit takes the power, not a heart. **Hopper** (`P.pet`, from the first box of each level): flutters in the air, gulps small enemies, takes one hit and runs off; catch it to ride again.
+- **Burrows**: stand on one and press down → a room of stars, built far away on the same row of columns (index 60000+). `AX` is the player's place in the main land while inside; use `AX`, not `P.x`, for anything that removes far objects.
+- **Crusher**: a sleeping stone that falls when you walk under it.
+- **No game over**: out of hearts → back to the last flag (level start or the mid-level checkpoint) with full hearts. Play time is the only cost. `ctx.over()` is no longer called by this game.
+- **Goal pole** with stairs: the higher you touch it, the bigger the prize. **Triple jump**: three quick jumps on level ground. A small tune per world (`music`), faster in a boss fight.
+- A box may be at height 0: test `opt.box !== undefined`, never `if (opt.box)`.
+- Not built from the spec: slopes, carrying objects, doors/keys, alternate exits, a world map with paths, multiplayer, more than one power-up kind.
