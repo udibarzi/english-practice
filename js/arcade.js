@@ -743,6 +743,14 @@
     if (!p) { window.location.replace('index.html'); return; }
     Sfx.on = p.sound;
     WM.setRate(store.get('wm_rate'));
+    // a parent's test link: arcade.html#time=10 gives 10 minutes of play; "&worlds" also opens every world of the platform game
+    const hash = window.location.hash || '', tm = /[#&]time=(\d+)/.exec(hash);
+    if (tm) {
+      p.play = Math.min(WM.PLAY.cap, p.play + Number(tm[1]) * 60);
+      if (/[#&]worlds\b/.test(hash) && p.arcade.jump.lvl < 24) p.arcade.jump.lvl = 24;
+      save();
+      try { window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) { /* ignore */ }
+    }
     try {
       if (Tracker) {
         Tracker.attach();

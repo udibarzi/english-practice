@@ -228,6 +228,14 @@ const ok = (c, msg) => { n++; if (!c) { failed++; console.log('✖ ' + msg); } e
   pk = await page.evaluate(() => Arcade.run.game.peek());
   ok(pk.level >= 3, 'jump: the bot beats the boss of world 1 and enters world 2 (level ' + pk.level + ', ' + r.deaths + ' falls)');
 
+  // --- a parent's test link ---
+  await seed({ play: 0, coins: 0 });
+  await page.goto(url + 'tests/blank.html');
+  await page.goto(url + 'arcade.html#time=5&worlds');
+  await page.waitForSelector('.g-card');
+  sv = await saved();
+  ok(sv.play === 300 && sv.arcade.jump.lvl === 24 && !/time=/.test(page.url()), 'the link #time=5&worlds gives five minutes and opens the worlds, then leaves the address bar');
+
   // --- phones where WebGL is hard to start ---
   const glPage = async (mode) => {
     const pg = await ctx.newPage();
